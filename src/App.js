@@ -1,9 +1,65 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import './App.css';
 import {
   BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
 } from 'recharts';
+
+const ROUTES = {
+  home: '/',
+  features: '/features',
+  dashboard: '/dashboard',
+  docs: '/docs',
+  about: '/about',
+  privacy: '/privacy',
+  inspector: '/inspector',
+  analytics: '/dashboard/analytics',
+  notFound: '/404',
+};
+
+const PAGE_METADATA = {
+  home: {
+    title: 'VTLab | VirusTotal API Usage & Threat Intelligence',
+    description: 'Track VirusTotal API usage, review endpoint activity, and inspect IP addresses, domains, URLs, and file hashes with threat intelligence providers.',
+  },
+  features: {
+    title: 'Features | VTLab',
+    description: 'Explore VTLab features for VirusTotal API usage reporting, endpoint analytics, and threat indicator lookups.',
+  },
+  dashboard: {
+    title: 'VirusTotal API Usage Dashboard | VTLab',
+    description: 'Review VirusTotal API usage totals, daily activity, and endpoint breakdowns across selected date ranges.',
+  },
+  docs: {
+    title: 'Documentation | VTLab',
+    description: 'Learn how to use VTLab for VirusTotal API usage reports and AbuseIPDB or Kaspersky OpenTIP indicator lookups.',
+  },
+  about: {
+    title: 'About VTLab',
+    description: 'Learn about VTLab, a focused workspace for API usage visibility and threat intelligence lookups.',
+  },
+  privacy: {
+    title: 'Privacy & API Key Handling | VTLab',
+    description: 'Understand how VTLab handles API keys, provider requests, and browser data.',
+  },
+  inspector: {
+    title: 'Threat Intelligence API Inspector | VTLab',
+    description: 'Inspect IP addresses, domains, URLs, and file hashes with AbuseIPDB and Kaspersky OpenTIP.',
+  },
+  analytics: {
+    title: 'API Usage Analytics | VTLab',
+    description: 'Explore VirusTotal API usage analytics, endpoint trends, and API key comparisons.',
+  },
+  notFound: {
+    title: 'Page Not Found | VTLab',
+    description: 'The page you requested could not be found.',
+  },
+};
+
+function getPageFromPath(pathname) {
+  const normalizedPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+  return Object.keys(ROUTES).find((page) => ROUTES[page] === normalizedPath) || 'notFound';
+}
 
 export function buildUsageRows(apiUsageResponse) {
   const daily = apiUsageResponse?.daily || apiUsageResponse?.data?.daily || {};
@@ -135,10 +191,70 @@ function App() {
   const [rangeType, setRangeType] = useState('today');
   const [customStartDate, setCustomStartDate] = useState('');
   const [customEndDate, setCustomEndDate] = useState('');
-  const [currentPage, setCurrentPage] = useState('dashboard');
+  const [currentPage, setCurrentPage] = useState(() => getPageFromPath(window.location.pathname));
+
+  const navigate = (event, page) => {
+    if (event) {
+      event.preventDefault();
+    }
+
+    const path = ROUTES[page];
+    if (window.location.pathname !== path) {
+      window.history.pushState({ page }, '', path);
+    }
+    setCurrentPage(page);
+    window.scrollTo(0, 0);
+  };
+
+  useEffect(() => {
+    const handlePopState = () => setCurrentPage(getPageFromPath(window.location.pathname));
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, []);
+
+  useEffect(() => {
+    const metadata = PAGE_METADATA[currentPage] || PAGE_METADATA.home;
+    document.title = metadata.title;
+    document.querySelector('meta[name="description"]')?.setAttribute('content', metadata.description);
+    document.querySelector('meta[property="og:title"]')?.setAttribute('content', metadata.title);
+    document.querySelector('meta[property="og:description"]')?.setAttribute('content', metadata.description);
+    document.querySelector('meta[name="twitter:title"]')?.setAttribute('content', metadata.title);
+    document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', metadata.description);
+    document.querySelector('meta[name="robots"]')?.setAttribute(
+      'content',
+      currentPage === 'notFound' ? 'noindex, nofollow' : 'index, follow'
+    );
+
+    let canonical = document.querySelector('link[rel="canonical"]');
+    if (!canonical) {
+      canonical = document.createElement('link');
+      canonical.setAttribute('rel', 'canonical');
+      document.head.appendChild(canonical);
+    }
+    canonical.setAttribute('href', `${window.location.origin}${window.location.pathname}`);
+
+    let openGraphUrl = document.querySelector('meta[property="og:url"]');
+    if (!openGraphUrl) {
+      openGraphUrl = document.createElement('meta');
+      openGraphUrl.setAttribute('property', 'og:url');
+      document.head.appendChild(openGraphUrl);
+    }
+    openGraphUrl.setAttribute('content', `${window.location.origin}${window.location.pathname}`);
+  }, [currentPage]);
+
+  useEffect(() => {
+    if (currentPage === 'analytics' && results.length === 0) {
+      window.history.replaceState({ page: 'dashboard' }, '', ROUTES.dashboard);
+      setCurrentPage('dashboard');
+    }
+  }, [currentPage, results.length]);
 
   if (currentPage === 'inspector') {
-    return <ThreatIntelInspector onBack={() => setCurrentPage('dashboard')} />;
+    return <ThreatIntelInspector onBack={(event) => navigate(event, 'dashboard')} onNavigate={navigate} />;
+  }
+
+  if (['features', 'docs', 'about', 'privacy', 'notFound'].includes(currentPage)) {
+    return <PublicContentPage page={currentPage} onNavigate={navigate} />;
   }
 
   const formatLocalDate = (date) => {
@@ -293,14 +409,11 @@ function App() {
   if (currentPage === 'analytics' && results.length > 0) {
     return (
       <div className="App">
-        <div className="container">
+        <SiteHeader onNavigate={navigate} activePage="analytics" />
+        <main className="container analytics-page">
           <div className="page-header">
-            <div className="brand-lockup">
-              <span className="brand-mark" aria-hidden="true">VT</span>
-              <span>VTLab <span className="brand-divider">/</span> Threat intelligence</span>
-            </div>
             <h1>Analytics & Insights</h1>
-            <button onClick={() => setCurrentPage('dashboard')} className="btn-nav">← Back to Dashboard</button>
+            <button onClick={(event) => navigate(event, 'dashboard')} className="btn-nav">← Back to Dashboard</button>
           </div>
 
           <div className="analytics-grid">
@@ -385,28 +498,18 @@ function App() {
               </div>
             )}
           </div>
-        </div>
+        </main>
+        <SiteFooter onNavigate={navigate} />
       </div>
     );
   }
 
   return (
-    <div className="App">
-      <header className="site-header container" id="top">
-        <a className="brand-link" href="#top" aria-label="VTLab home">
-            <span className="brand-mark" aria-hidden="true">VT</span>
-            <span className="brand-name">VTLab</span>
-        </a>
-        <nav className="site-nav" aria-label="Main navigation">
-          <a href="#features">Features</a>
-          <a href="#how-it-works">How it works</a>
-          <a href="#faq">FAQ</a>
-          <a className="site-nav-cta" href="#tools">Open dashboard</a>
-        </nav>
-      </header>
+    <div className={`App ${currentPage === 'dashboard' ? 'dashboard-page' : 'home-page'}`}>
+      <SiteHeader onNavigate={navigate} activePage={currentPage} />
 
       <main>
-        <section className="hero container" aria-labelledby="hero-title">
+        {currentPage === 'home' && <section className="hero container" aria-labelledby="hero-title">
           <div className="hero-copy">
             <span className="eyebrow">API VISIBILITY &amp; THREAT LOOKUPS</span>
             <h1 id="hero-title">A clearer view of your VirusTotal API activity.</h1>
@@ -415,8 +518,8 @@ function App() {
               indicators with AbuseIPDB or Kaspersky OpenTIP.
             </p>
             <div className="hero-actions">
-              <a className="btn-primary" href="#tools">Explore the usage dashboard <span aria-hidden="true">↓</span></a>
-              <button className="btn-secondary" onClick={() => setCurrentPage('inspector')}>Open API Inspector</button>
+              <a className="btn-primary" href={ROUTES.dashboard} onClick={(event) => navigate(event, 'dashboard')}>Explore the usage dashboard <span aria-hidden="true">→</span></a>
+              <button className="btn-secondary" onClick={(event) => navigate(event, 'inspector')}>Open API Inspector</button>
             </div>
             <ul className="hero-tags" aria-label="Supported services">
               <li>VirusTotal usage</li>
@@ -447,19 +550,21 @@ function App() {
             </div>
             <div className="preview-caption">One focused place to understand your API activity.</div>
           </aside>
-        </section>
+        </section>}
 
-        <section className="container tool-area" id="tools" aria-labelledby="tools-title">
+        {currentPage === 'dashboard' && <section className="container tool-area" id="tools" aria-labelledby="tools-title">
           <div className="tool-title-row">
             <div>
               <span className="eyebrow">USAGE DASHBOARD</span>
-              <h2 id="tools-title">VirusTotal API usage</h2>
+              {currentPage === 'dashboard'
+                ? <h1 id="tools-title">VirusTotal API usage</h1>
+                : <h2 id="tools-title">VirusTotal API usage</h2>}
               <p>Review request totals and endpoint activity for the date range you choose.</p>
             </div>
             <div className="page-actions">
-              <button onClick={() => setCurrentPage('inspector')} className="btn-nav">API Inspector</button>
+              <button onClick={(event) => navigate(event, 'inspector')} className="btn-nav">API Inspector</button>
               {results.length > 0 && (
-                <button onClick={() => setCurrentPage('analytics')} className="btn-nav">Analytics →</button>
+                <button onClick={(event) => navigate(event, 'analytics')} className="btn-nav">Analytics →</button>
               )}
             </div>
           </div>
@@ -467,7 +572,9 @@ function App() {
         <div className="input-section">
           <div className="section-heading">
             <span className="eyebrow">USAGE REPORT</span>
-            <h3>Check your API usage</h3>
+            {currentPage === 'dashboard'
+              ? <h2>Check your API usage</h2>
+              : <h3>Check your API usage</h3>}
             <p>Enter one or more VirusTotal API keys and choose a date range.</p>
           </div>
           <label htmlFor="apiKeys">VirusTotal API keys</label>
@@ -630,9 +737,9 @@ function App() {
             ))}
           </div>
         )}
-        </section>
+        </section>}
 
-        <section className="content-section" id="features" aria-labelledby="features-title">
+        {currentPage === 'home' && <><section className="content-section" id="features" aria-labelledby="features-title">
           <div className="content-inner">
             <div className="section-intro">
               <span className="eyebrow">BUILT FOR CLARITY</span>
@@ -699,24 +806,222 @@ function App() {
               </details>
             </div>
           </div>
-        </section>
+        </section></>}
       </main>
 
-      <footer className="site-footer">
-        <div className="content-inner footer-inner">
-          <a className="brand-link" href="#top" aria-label="VTLab, back to top">
-            <span className="brand-mark" aria-hidden="true">VT</span>
-            <span className="brand-name">VTLab</span>
-          </a>
-          <p>Clearer API usage and threat-intelligence workflows.</p>
-          <a className="back-to-top" href="#top">Back to top ↑</a>
-        </div>
-      </footer>
+      <SiteFooter onNavigate={navigate} />
     </div>
   );
 }
 
-function ThreatIntelInspector({ onBack }) {
+function PageLink({ page, onNavigate, className, children, ...linkProps }) {
+  return (
+    <a
+      href={ROUTES[page]}
+      className={className}
+      {...linkProps}
+      onClick={(event) => onNavigate(event, page)}
+    >
+      {children}
+    </a>
+  );
+}
+
+function SiteHeader({ onNavigate, activePage }) {
+  return (
+    <header className="site-header container" id="top">
+      <PageLink page="home" onNavigate={onNavigate} className="brand-link" aria-label="VTLab home">
+        <span className="brand-mark" aria-hidden="true">VT</span>
+        <span className="brand-name">VTLab</span>
+      </PageLink>
+      <nav className="site-nav" aria-label="Main navigation">
+        {[
+          ['home', 'Home'],
+          ['features', 'Features'],
+          ['docs', 'Docs'],
+          ['about', 'About'],
+          ['inspector', 'API Inspector'],
+        ].map(([page, label]) => (
+          <PageLink
+            key={page}
+            page={page}
+            onNavigate={onNavigate}
+            aria-current={activePage === page ? 'page' : undefined}
+          >
+            {label}
+          </PageLink>
+        ))}
+        <PageLink page="dashboard" onNavigate={onNavigate} className="site-nav-cta">Open dashboard</PageLink>
+      </nav>
+    </header>
+  );
+}
+
+function SiteFooter({ onNavigate }) {
+  return (
+    <footer className="site-footer">
+      <div className="content-inner footer-inner">
+        <PageLink page="home" onNavigate={onNavigate} className="brand-link" aria-label="VTLab home">
+          <span className="brand-mark" aria-hidden="true">VT</span>
+          <span className="brand-name">VTLab</span>
+        </PageLink>
+        <p>Clearer API usage and threat-intelligence workflows.</p>
+        <nav className="footer-nav" aria-label="Footer navigation">
+          <PageLink page="docs" onNavigate={onNavigate}>Documentation</PageLink>
+          <PageLink page="privacy" onNavigate={onNavigate}>Privacy</PageLink>
+          <PageLink page="dashboard" onNavigate={onNavigate}>API dashboard</PageLink>
+        </nav>
+      </div>
+    </footer>
+  );
+}
+
+function PublicContentPage({ page, onNavigate }) {
+  const pageContent = {
+    features: {
+      eyebrow: 'WHAT YOU CAN DO',
+      title: 'Purpose-built tools for API visibility.',
+      intro: 'VTLab brings usage reporting and indicator lookups into one clear workspace, using your own provider API keys.',
+    },
+    docs: {
+      eyebrow: 'GETTING STARTED',
+      title: 'VTLab documentation',
+      intro: 'Learn how to run usage reports, inspect indicators, and understand what happens to your API requests.',
+    },
+    about: {
+      eyebrow: 'ABOUT THE PROJECT',
+      title: 'A focused workspace for threat intelligence.',
+      intro: 'VTLab combines a VirusTotal API usage dashboard with a small inspector for supported threat-intelligence providers.',
+    },
+    privacy: {
+      eyebrow: 'DATA & CREDENTIALS',
+      title: 'Privacy and API key handling.',
+      intro: 'Know where your keys go when you run a report or submit an indicator lookup.',
+    },
+    notFound: {
+      eyebrow: '404 · PAGE NOT FOUND',
+      title: 'We couldn’t find that page.',
+      intro: 'The link may be incorrect, or the page may have moved. Return home or open the API dashboard.',
+    },
+  }[page];
+
+  return (
+    <div className="App static-page">
+      <SiteHeader onNavigate={onNavigate} activePage={page} />
+      <main className="container public-page">
+        <header className="public-page-heading">
+          <span className="eyebrow">{pageContent.eyebrow}</span>
+          <h1>{pageContent.title}</h1>
+          <p>{pageContent.intro}</p>
+        </header>
+
+        {page === 'features' && (
+          <>
+            <div className="feature-grid public-feature-grid">
+              <article className="feature-card">
+                <span className="feature-number">01 · USAGE</span>
+                <h2>One report for multiple API keys</h2>
+                <p>Submit comma-separated VirusTotal API keys and compare their usage for the same selected date range.</p>
+                <p>Results include request totals, endpoint counts, status, and a per-day endpoint table.</p>
+              </article>
+              <article className="feature-card">
+                <span className="feature-number">02 · ANALYTICS</span>
+                <h2>Make usage easier to read</h2>
+                <p>Charts summarize daily calls, endpoint share, cumulative activity, and key comparisons after you fetch data.</p>
+                <p>Choose today, the last 7 days, the last 30 days, or a custom range of up to 30 days.</p>
+              </article>
+              <article className="feature-card">
+                <span className="feature-number">03 · INSPECTION</span>
+                <h2>Inspect common indicators</h2>
+                <p>Use AbuseIPDB for IP checks or Kaspersky OpenTIP for IP addresses, domains, URLs, and file hashes.</p>
+                <p>Review the upstream status and raw response in the API Inspector.</p>
+              </article>
+            </div>
+            <section className="provider-section">
+              <h2>Provider integrations</h2>
+              <div className="provider-grid">
+                <article><h3>VirusTotal</h3><p>Retrieve API usage totals and daily endpoint activity for the keys you provide.</p></article>
+                <article><h3>AbuseIPDB</h3><p>Check an IP address with a selectable report-age window and optional verbose reports.</p></article>
+                <article><h3>Kaspersky OpenTIP</h3><p>Search supported IP, domain, URL, and hash indicators through the OpenTIP API.</p></article>
+              </div>
+            </section>
+          </>
+        )}
+
+        {page === 'docs' && (
+          <div className="documentation-content">
+            <section className="doc-section">
+              <h2>Run a VirusTotal usage report</h2>
+              <ol>
+                <li>Open the API dashboard and enter one or more VirusTotal API keys, separated by commas.</li>
+                <li>Choose a date range. Custom ranges must be 30 days or shorter.</li>
+                <li>Select <strong>Fetch Usage Data</strong> to view the summary, daily chart, and endpoint details.</li>
+              </ol>
+              <p>Only the first eight characters of each key appear in the results table.</p>
+            </section>
+            <section className="doc-section">
+              <h2>Inspect a threat indicator</h2>
+              <ol>
+                <li>Open API Inspector and choose AbuseIPDB or Kaspersky OpenTIP.</li>
+                <li>Enter the provider API key and a supported indicator.</li>
+                <li>Submit the request to view its upstream status, headers, and response body.</li>
+              </ol>
+              <p>AbuseIPDB accepts IP addresses. Kaspersky OpenTIP supports IP, domain, URL, and file hash searches.</p>
+            </section>
+            <section className="doc-section">
+              <h2>Run locally with API routes</h2>
+              <p>The React development server alone does not provide the project’s server-side API routes. From the project folder run:</p>
+              <pre><code>npx vercel dev</code></pre>
+              <p>This starts the frontend together with the local Vercel functions used to call the providers.</p>
+            </section>
+          </div>
+        )}
+
+        {page === 'about' && (
+          <div className="text-content-panel">
+            <h2>Why VTLab exists</h2>
+            <p>Security work often involves checking both service usage and individual indicators. VTLab puts those specific workflows behind a straightforward interface without changing the providers’ data or inventing its own threat verdicts.</p>
+            <h2>Use your own provider access</h2>
+            <p>VTLab sends requests through its server-side routes to VirusTotal, AbuseIPDB, or Kaspersky OpenTIP. Provider access, response content, and usage limits remain subject to each provider’s account and terms.</p>
+            <div className="page-cta">
+              <PageLink page="dashboard" onNavigate={onNavigate} className="btn-primary">Open the API dashboard</PageLink>
+              <PageLink page="docs" onNavigate={onNavigate} className="btn-secondary">Read the documentation</PageLink>
+            </div>
+          </div>
+        )}
+
+        {page === 'privacy' && (
+          <div className="text-content-panel">
+            <h2>How requests work</h2>
+            <p>When you submit a request, the browser sends the relevant API key and query to a VTLab server-side route. That route forwards the request to the selected provider and returns its response to your browser.</p>
+            <h2>Storage in this application</h2>
+            <p>The current app has no user accounts or database and does not write API keys to persistent browser storage. Keys remain in page memory while the page is open. The API routes do not intentionally save submitted keys.</p>
+            <h2>Provider and hosting services</h2>
+            <p>Your VTLab hosting provider and the selected API provider process requests as part of delivering the service and may have their own logging, retention, and privacy practices. Review those policies and use a deployment you trust. Do not enter credentials into a public or untrusted deployment.</p>
+            <p>This page describes the behavior of the current application code; it is not a substitute for reviewing the policies of your deployment host or API providers.</p>
+          </div>
+        )}
+
+        {page === 'notFound' && (
+          <div className="page-cta">
+            <PageLink page="home" onNavigate={onNavigate} className="btn-primary">Go to VTLab home</PageLink>
+            <PageLink page="dashboard" onNavigate={onNavigate} className="btn-secondary">Open the dashboard</PageLink>
+          </div>
+        )}
+
+        {(page === 'features' || page === 'docs') && (
+          <div className="page-cta">
+            <PageLink page="dashboard" onNavigate={onNavigate} className="btn-primary">Open the API dashboard</PageLink>
+            <PageLink page="inspector" onNavigate={onNavigate} className="btn-secondary">Open API Inspector</PageLink>
+          </div>
+        )}
+      </main>
+      <SiteFooter onNavigate={onNavigate} />
+    </div>
+  );
+}
+
+function ThreatIntelInspector({ onBack, onNavigate }) {
   const [provider, setProvider] = useState('abuseipdb');
   const [apiKey, setApiKey] = useState('');
   const [indicator, setIndicator] = useState('');
@@ -767,12 +1072,9 @@ function ThreatIntelInspector({ onBack }) {
 
   return (
     <div className="App">
-      <div className="container">
+      <SiteHeader onNavigate={onNavigate} activePage="inspector" />
+      <main className="container inspector-page">
         <div className="page-header">
-          <div className="brand-lockup">
-            <span className="brand-mark" aria-hidden="true">VT</span>
-            <span>VTLab <span className="brand-divider">/</span> Threat intelligence</span>
-          </div>
           <h1>Threat Intelligence API Inspector</h1>
           <button onClick={onBack} className="btn-nav">← Back to Dashboard</button>
         </div>
@@ -883,7 +1185,8 @@ function ThreatIntelInspector({ onBack }) {
             <pre className="raw-body">{result.response.body}</pre>
           </section>
         )}
-      </div>
+      </main>
+      <SiteFooter onNavigate={onNavigate} />
     </div>
   );
 }

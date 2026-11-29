@@ -10,6 +10,18 @@ VTLab is a threat-intelligence workspace for reviewing VirusTotal API usage and 
 - Inspects IP addresses, domains, URLs, and file hashes with Kaspersky OpenTIP.
 - Presents request details and upstream responses in the API Inspector, with API keys redacted from displayed headers.
 
+## Pages
+
+- `/` — Home
+- `/features` — Feature and provider overview
+- `/dashboard` — VirusTotal API usage dashboard
+- `/inspector` — Threat Intelligence API Inspector
+- `/docs` — Usage and local setup documentation
+- `/about` — Project overview
+- `/privacy` — API key and request handling
+
+The Vercel rewrites in `vercel.json` serve the React app for these page URLs while leaving `/api` endpoints available.
+
 ## Run locally
 
 Install dependencies, then run the app with Vercel's local development server so the serverless API routes are available:
@@ -36,4 +48,4 @@ The app does not persist API keys to browser storage or an account. Keys are sub
 
 ## Search indexing
 
-The app includes page title, description, social-sharing metadata, structured WebApplication data, and an indexable `robots.txt`. Add the production canonical URL and a sitemap when the public domain is finalized.
+The app sets route-specific titles, descriptions, canonical URLs, and social-sharing metadata, includes structured WebApplication data, and allows indexing in `robots.txt`. Add a sitemap when the public domain is finalized.

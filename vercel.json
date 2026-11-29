@@ -1,0 +1,12 @@
+{
+  "rewrites": [
+    { "source": "/features", "destination": "/" },
+    { "source": "/dashboard", "destination": "/" },
+    { "source": "/dashboard/analytics", "destination": "/" },
+    { "source": "/docs", "destination": "/" },
+    { "source": "/about", "destination": "/" },
+    { "source": "/privacy", "destination": "/" },
+    { "source": "/inspector", "destination": "/" },
+    { "source": "/404", "destination": "/" }
+  ]
+}
