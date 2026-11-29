@@ -1,22 +1,34 @@
 export default async function handler(req, res) {
-  // Only allow POST requests
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
 
-  const { apiKey, startDate, endDate } = req.body;
+  const { apiKey, startDate, endDate } = req.body || {};
 
-  // Validate inputs
   if (!apiKey || !startDate || !endDate) {
     return res.status(400).json({ error: 'Missing required fields: apiKey, startDate, endDate' });
   }
 
+  if (
+    typeof apiKey !== 'string' ||
+    !apiKey.trim() ||
+    typeof startDate !== 'string' ||
+    typeof endDate !== 'string' ||
+    !isValidDate(startDate) ||
+    !isValidDate(endDate) ||
+    startDate > endDate
+  ) {
+    return res.status(400).json({ error: 'Invalid API key or date range' });
+  }
+
   try {
-    const startDateParam = startDate.replace(/-/g, '');
-    const endDateParam = endDate.replace(/-/g, '');
+    const params = new URLSearchParams({
+      start_date: startDate.replace(/-/g, ''),
+      end_date: endDate.replace(/-/g, ''),
+    });
 
     const response = await fetch(
-      `https://www.virustotal.com/api/v3/users/${apiKey}/api_usage?start_date=${startDateParam}&end_date=${endDateParam}`,
+      `https://www.virustotal.com/api/v3/users/${encodeURIComponent(apiKey)}/api_usage?${params}`,
       {
         method: 'GET',
         headers: {
@@ -26,13 +38,24 @@ export default async function handler(req, res) {
       }
     );
 
+    const data = await response.json();
     if (!response.ok) {
-      throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      return res.status(response.status).json({
+        error: data.error?.message || data.message || `VirusTotal returned HTTP ${response.status}`,
+      });
     }
 
-    const data = await response.json();
     res.status(200).json(data);
   } catch (error) {
-    res.status(500).json({ error: error.message });
+    res.status(502).json({ error: `Unable to reach VirusTotal: ${error.message}` });
   }
+}
+
+function isValidDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }

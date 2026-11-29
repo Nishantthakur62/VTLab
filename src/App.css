@@ -264,6 +264,12 @@ label {
   margin: 0;
 }
 
+.page-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
 .btn-nav {
   padding: 10px 20px;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -291,6 +297,42 @@ label {
 
 .analytics-grid .full-width {
   grid-column: 1 / -1;
+}
+
+.inspector-options {
+  margin-top: 16px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1rem;
+}
+
+.security-note {
+  color: #586380;
+  font-size: 0.9rem;
+}
+
+.inspector-results {
+  margin-top: 30px;
+}
+
+.inspector-results pre {
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid #e5e7eb;
+  border-radius: 6px;
+  background: #f9fafc;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.inspector-results .raw-body {
+  max-height: 600px;
+  overflow: auto;
+  white-space: pre;
 }
 
 @media (max-width: 1200px) {

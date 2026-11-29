@@ -6,7 +6,7 @@ import {
 } from 'recharts';
 
 export function buildUsageRows(apiUsageResponse) {
-  const daily = apiUsageResponse?.data?.daily || {};
+  const daily = apiUsageResponse?.daily || apiUsageResponse?.data?.daily || {};
   const rows = [];
 
   Object.keys(daily)
@@ -137,32 +137,40 @@ function App() {
   const [customEndDate, setCustomEndDate] = useState('');
   const [currentPage, setCurrentPage] = useState('dashboard');
 
-  const getTodayDate = () => {
-    const today = new Date();
-    return today.toISOString().split('T')[0];
+  if (currentPage === 'inspector') {
+    return <ThreatIntelInspector onBack={() => setCurrentPage('dashboard')} />;
+  }
+
+  const formatLocalDate = (date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
   };
 
   const getDateRange = () => {
     if (rangeType === 'today') {
-      const today = getTodayDate();
+      const today = formatLocalDate(new Date());
       return { start: today, end: today };
     }
 
     if (rangeType === 'week') {
       const end = new Date();
-      const start = new Date(end.getTime() - 6 * 24 * 60 * 60 * 1000);
+      const start = new Date(end);
+      start.setDate(start.getDate() - 6);
       return {
-        start: start.toISOString().split('T')[0],
-        end: end.toISOString().split('T')[0],
+        start: formatLocalDate(start),
+        end: formatLocalDate(end),
       };
     }
 
     if (rangeType === 'month') {
       const end = new Date();
-      const start = new Date(end.getTime() - 29 * 24 * 60 * 60 * 1000);
+      const start = new Date(end);
+      start.setDate(start.getDate() - 29);
       return {
-        start: start.toISOString().split('T')[0],
-        end: end.toISOString().split('T')[0],
+        start: formatLocalDate(start),
+        end: formatLocalDate(end),
       };
     }
 
@@ -185,6 +193,14 @@ function App() {
       return;
     }
 
+    const start = Date.parse(`${dateObj.start}T00:00:00.000Z`);
+    const end = Date.parse(`${dateObj.end}T00:00:00.000Z`);
+    const rangeDays = Math.floor((end - start) / (24 * 60 * 60 * 1000)) + 1;
+    if (Number.isNaN(rangeDays) || rangeDays < 1 || rangeDays > 30) {
+      setError('Choose a date range of 30 days or less. VirusTotal only provides usage data for the last 60 days.');
+      return;
+    }
+
     setLoading(true);
     setError('');
     setResults([]);
@@ -194,27 +210,31 @@ function App() {
 
     for (const apiKey of keys) {
       try {
-        const response = await fetch(
-          '/api/getVirusTotal',
-          {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-            },
-            body: JSON.stringify({
-              apiKey,
-              startDate: dateObj.start,
-              endDate: dateObj.end,
-            }),
-          }
-        );
+        const response = await fetch('/api/getVirusTotal', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            apiKey,
+            startDate: dateObj.start,
+            endDate: dateObj.end,
+          }),
+        });
 
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        const contentType = response.headers.get('content-type') || '';
+        if (!contentType.toLowerCase().includes('application/json')) {
+          throw new Error(
+            'The API route returned a web page instead of JSON. Stop `npm start` and run `npx vercel dev` from the project folder so the VirusTotal API route is available.'
+          );
         }
 
         const data = await response.json();
-        const totalData = data.data?.total || {};
+        if (!response.ok) {
+          throw new Error(data.error || `HTTP ${response.status}: ${response.statusText}`);
+        }
+
+        const totalData = data.total || data.data?.total || {};
         const usageRows = buildUsageRows(data);
         const totalConsumption = usageRows.reduce((sum, row) => sum + (Number(row.calls) || 0), 0);
         const uniqueEndpoints = Object.keys(totalData).length;
@@ -365,9 +385,12 @@ function App() {
       <div className="container">
         <div className="page-header">
           <h1>VirusTotal API Usage Tracker</h1>
-          {results.length > 0 && (
-            <button onClick={() => setCurrentPage('analytics')} className="btn-nav">Analytics →</button>
-          )}
+          <div className="page-actions">
+            <button onClick={() => setCurrentPage('inspector')} className="btn-nav">API Inspector</button>
+            {results.length > 0 && (
+              <button onClick={() => setCurrentPage('analytics')} className="btn-nav">Analytics →</button>
+            )}
+          </div>
         </div>
         <p className="subtitle">Track usage across custom date ranges and endpoint activity.</p>
 
@@ -525,6 +548,169 @@ function App() {
               </div>
             ))}
           </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function ThreatIntelInspector({ onBack }) {
+  const [provider, setProvider] = useState('abuseipdb');
+  const [apiKey, setApiKey] = useState('');
+  const [indicator, setIndicator] = useState('');
+  const [indicatorType, setIndicatorType] = useState('ip');
+  const [maxAgeInDays, setMaxAgeInDays] = useState('30');
+  const [verbose, setVerbose] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
+
+  const handleInspect = async (event) => {
+    event.preventDefault();
+    setError('');
+    setResult(null);
+    setLoading(true);
+
+    try {
+      const response = await fetch('/api/inspectThreatIntel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          provider,
+          apiKey,
+          indicator,
+          indicatorType,
+          maxAgeInDays: Number(maxAgeInDays),
+          verbose,
+        }),
+      });
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.toLowerCase().includes('application/json')) {
+        throw new Error(
+          'The API route returned a web page instead of JSON. Stop `npm start` and run `npx vercel dev` from the project folder.'
+        );
+      }
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || `HTTP ${response.status}: ${response.statusText}`);
+      }
+      setResult(data);
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="App">
+      <div className="container">
+        <div className="page-header">
+          <h1>Threat Intelligence API Inspector</h1>
+          <button onClick={onBack} className="btn-nav">← Back to Dashboard</button>
+        </div>
+        <p className="subtitle">Inspect the exact request configuration and the upstream raw response.</p>
+
+        <form className="input-section" onSubmit={handleInspect}>
+          <label htmlFor="inspector-provider">Provider</label>
+          <select
+            id="inspector-provider"
+            className="range-select"
+            value={provider}
+            onChange={(event) => {
+              setProvider(event.target.value);
+            }}
+          >
+            <option value="abuseipdb">AbuseIPDB</option>
+            <option value="kaspersky">Kaspersky OpenTIP</option>
+          </select>
+
+          <label htmlFor="inspector-api-key">API key</label>
+          <input
+            id="inspector-api-key"
+            type="password"
+            autoComplete="off"
+            value={apiKey}
+            onChange={(event) => setApiKey(event.target.value)}
+            className="date-input"
+            required
+          />
+
+          {provider === 'kaspersky' && (
+            <>
+              <label htmlFor="inspector-type">Indicator type</label>
+              <select
+                id="inspector-type"
+                className="range-select"
+                value={indicatorType}
+                onChange={(event) => setIndicatorType(event.target.value)}
+              >
+                <option value="ip">IP address</option>
+                <option value="domain">Domain</option>
+                <option value="url">URL</option>
+                <option value="hash">File hash</option>
+              </select>
+            </>
+          )}
+
+          <label htmlFor="inspector-indicator">
+            {provider === 'abuseipdb' ? 'IP address' : 'Indicator'}
+          </label>
+          <input
+            id="inspector-indicator"
+            type="text"
+            value={indicator}
+            onChange={(event) => setIndicator(event.target.value)}
+            className="date-input"
+            required
+          />
+
+          {provider === 'abuseipdb' && (
+            <div className="inspector-options">
+              <label htmlFor="inspector-age">Report age (days, 1–365)</label>
+              <input
+                id="inspector-age"
+                type="number"
+                min="1"
+                max="365"
+                value={maxAgeInDays}
+                onChange={(event) => setMaxAgeInDays(event.target.value)}
+                className="date-input"
+              />
+              <label className="checkbox-label" htmlFor="inspector-verbose">
+                <input
+                  id="inspector-verbose"
+                  type="checkbox"
+                  checked={verbose}
+                  onChange={(event) => setVerbose(event.target.checked)}
+                />
+                Include verbose reports
+              </label>
+            </div>
+          )}
+
+          <button type="submit" disabled={loading} className="btn-fetch">
+            {loading ? 'Requesting…' : 'Send API Request'}
+          </button>
+        </form>
+
+        <p className="security-note">API keys are sent to the server-side API route and are redacted from the displayed request headers.</p>
+        {error && <div className="error-message">{error}</div>}
+
+        {result && (
+          <section className="inspector-results" aria-live="polite">
+            <h2>Request</h2>
+            <p><strong>GET</strong> <code>{result.request.url}</code></p>
+            <pre>{JSON.stringify(result.request.headers, null, 2)}</pre>
+            <h2>
+              Upstream response: {result.response.status} {result.response.statusText}
+            </h2>
+            <h3>Response headers</h3>
+            <pre>{JSON.stringify(result.response.headers, null, 2)}</pre>
+            <h3>Raw response body</h3>
+            <pre className="raw-body">{result.response.body}</pre>
+          </section>
         )}
       </div>
     </div>

@@ -1,5 +1,14 @@
 # Getting Started with Create React App
 
+## Threat intelligence API inspector
+
+The dashboard includes an API Inspector for AbuseIPDB and Kaspersky OpenTIP. It shows the upstream request URL and request headers (with the API key redacted), plus the upstream HTTP status, response headers, and unparsed response body.
+
+The server-side route keeps provider API keys out of browser-to-provider requests. Run the app with `npx vercel dev` to enable API routes; `npm start` alone serves the React app but not the `/api` endpoints.
+
+- AbuseIPDB uses the v2 `check` endpoint (`Key` and `Accept` request headers); the optional verbose flag includes reports. See the [AbuseIPDB API documentation](https://docs.abuseipdb.com/#check-endpoint).
+- Kaspersky uses the Threat Intelligence Portal OpenTIP search endpoints and `x-api-key` header. See the [Kaspersky OpenTIP API documentation](https://opentip.kaspersky.com/Documentation/API/).
+
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
 
 ## Available Scripts
