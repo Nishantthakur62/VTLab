@@ -19,8 +19,8 @@ const ROUTES = {
 
 const PAGE_METADATA = {
   home: {
-    title: 'VTLab | VirusTotal API Usage & Threat Intelligence',
-    description: 'Track VirusTotal API usage, review endpoint activity, and inspect IP addresses, domains, URLs, and file hashes with threat intelligence providers.',
+    title: 'VirusTotal API Usage Tracker & Quota Guide | VTLab',
+    description: 'Check VirusTotal API usage by date and endpoint, compare keys, and learn how usage reports differ from account quota.',
   },
   features: {
     title: 'Features | VTLab',
@@ -31,8 +31,8 @@ const PAGE_METADATA = {
     description: 'Review VirusTotal API usage totals, daily activity, and endpoint breakdowns across selected date ranges.',
   },
   docs: {
-    title: 'Documentation | VTLab',
-    description: 'Learn how to use VTLab for VirusTotal API usage reports and AbuseIPDB or Kaspersky OpenTIP indicator lookups.',
+    title: 'VirusTotal API Usage & Quota Guide | VTLab',
+    description: 'Learn how to check VirusTotal API usage by date and endpoint, compare keys, and understand the difference between usage and quota.',
   },
   about: {
     title: 'About VTLab',
@@ -797,6 +797,10 @@ function App() {
                 <p>The dashboard accepts date ranges of up to 30 days. VirusTotal usage data is available for a limited recent period; the dashboard validates your selected range before requesting it.</p>
               </details>
               <details>
+                <summary>Does VTLab show my remaining VirusTotal API quota?</summary>
+                <p>No. VTLab reports API usage returned by VirusTotal for the selected dates; it does not calculate remaining quota or show account-specific plan limits. Check your VirusTotal account for those details.</p>
+              </details>
+              <details>
                 <summary>Are API keys saved in VTLab?</summary>
                 <p>VTLab does not provide accounts or save keys to persistent browser storage. Keys are sent to the server-side route and forwarded to the relevant provider to make your request. Only use a deployment you trust.</p>
               </details>
@@ -865,7 +869,7 @@ function SiteFooter({ onNavigate }) {
           <span className="brand-mark" aria-hidden="true">VT</span>
           <span className="brand-name">VTLab</span>
         </PageLink>
-        <p>Clearer API usage and threat-intelligence workflows.</p>
+        <p>© {new Date().getFullYear()} Nishant Thakur. All rights reserved.</p>
         <nav className="footer-nav" aria-label="Footer navigation">
           <PageLink page="docs" onNavigate={onNavigate}>Documentation</PageLink>
           <PageLink page="privacy" onNavigate={onNavigate}>Privacy</PageLink>
@@ -951,13 +955,18 @@ function PublicContentPage({ page, onNavigate }) {
         {page === 'docs' && (
           <div className="documentation-content">
             <section className="doc-section">
-              <h2>Run a VirusTotal usage report</h2>
+              <h2>How to check VirusTotal API usage</h2>
               <ol>
                 <li>Open the API dashboard and enter one or more VirusTotal API keys, separated by commas.</li>
                 <li>Choose a date range. Custom ranges must be 30 days or shorter.</li>
                 <li>Select <strong>Fetch Usage Data</strong> to view the summary, daily chart, and endpoint details.</li>
               </ol>
               <p>Only the first eight characters of each key appear in the results table.</p>
+            </section>
+            <section className="doc-section">
+              <h2>Usage reports and API quota</h2>
+              <p>VTLab summarizes API requests reported by VirusTotal for the selected period. It does not retrieve your account’s remaining quota, subscription limits, or reset time.</p>
+              <p>For current account-specific quota details, check your VirusTotal account and the official provider documentation. Usage and quota are related, but they are not the same measurement.</p>
             </section>
             <section className="doc-section">
               <h2>Inspect a threat indicator</h2>

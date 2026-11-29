@@ -21,6 +21,7 @@ VTLab is a threat-intelligence workspace for reviewing VirusTotal API usage and 
 - `/privacy` — API key and request handling
 
 The Vercel rewrites in `vercel.json` serve the React app for these page URLs while leaving `/api` endpoints available.
+The sitemap is published at `/sitemap.xml` and referenced from `robots.txt`.
 
 ## Run locally
 
@@ -48,4 +49,4 @@ The app does not persist API keys to browser storage or an account. Keys are sub
 
 ## Search indexing
 
-The app sets route-specific titles, descriptions, canonical URLs, and social-sharing metadata, includes structured WebApplication data, and allows indexing in `robots.txt`. Add a sitemap when the public domain is finalized.
+The app sets route-specific titles, descriptions, canonical URLs, and social-sharing metadata, includes structured WebApplication data, and allows indexing in `robots.txt`. Search ranking is not guaranteed; add the verified domain to Google Search Console and Bing Webmaster Tools, then submit `https://siplab.space/sitemap.xml`.
