@@ -1,0 +1,71 @@
+{
+  "home": {
+    "path": "/",
+    "title": "VirusTotal API Usage Tracker & Quota Guide | VTLab",
+    "description": "Track VirusTotal API usage by date and endpoint with your own key. Learn what usage reports show and why they do not show remaining quota.",
+    "faq": [
+      {
+        "question": "Does VTLab show my remaining VirusTotal API quota?",
+        "answer": "No. VTLab reports historical usage returned by VirusTotal for the selected date range. It does not show your account's remaining quota, subscription limits, or reset time.",
+        "sourceLabel": "VirusTotal API documentation",
+        "sourceUrl": "https://docs.virustotal.com/reference/overview"
+      },
+      {
+        "question": "How do I check VirusTotal API usage in VTLab?",
+        "answer": "Open the usage dashboard, enter one or more of your VirusTotal API keys, choose a date range, and select Fetch Usage Data. The report shows request totals and endpoint activity returned for that period."
+      },
+      {
+        "question": "How much usage history can I request?",
+        "answer": "VTLab allows a maximum 30-day range per report and validates that the dates fall within the recent 60-day usage window."
+      },
+      {
+        "question": "Which threat-intelligence providers does the inspector support?",
+        "answer": "The inspector supports IP reputation checks with AbuseIPDB and IP, domain, URL, and file-hash lookups with Kaspersky OpenTIP."
+      },
+      {
+        "question": "Does VTLab save my API keys?",
+        "answer": "The current app has no user accounts or database and does not write API keys to persistent browser storage. Keys are sent to VTLab's server-side routes to make provider requests."
+      }
+    ]
+  },
+  "features": {
+    "path": "/features",
+    "title": "VirusTotal API Usage & Threat Intelligence Tools | VTLab",
+    "description": "Compare VirusTotal API request activity across keys, review endpoint trends, and inspect IPs, domains, URLs, and hashes with supported providers."
+  },
+  "dashboard": {
+    "path": "/dashboard",
+    "title": "VirusTotal API Usage Dashboard | VTLab",
+    "description": "Review VirusTotal API requests by date and endpoint, compare API keys, and explore daily activity. Use your own VirusTotal API key."
+  },
+  "docs": {
+    "path": "/docs",
+    "title": "How to Check VirusTotal API Usage and Quota | VTLab",
+    "description": "Learn how to report VirusTotal API usage by date and endpoint, and understand what VTLab can and cannot tell you about account quota."
+  },
+  "about": {
+    "path": "/about",
+    "title": "About VTLab | VirusTotal Usage & Threat Intelligence Tools",
+    "description": "VTLab is an independent security workspace by Nishant Thakur for reviewing VirusTotal API usage and making supported threat-intelligence lookups."
+  },
+  "privacy": {
+    "path": "/privacy",
+    "title": "VTLab Privacy & API Key Handling",
+    "description": "See how VTLab sends API keys to its server-side routes and providers, what stays in browser memory, and what to verify before using a deployment."
+  },
+  "inspector": {
+    "path": "/inspector",
+    "title": "Threat Intelligence Inspector: IP, Domain & Hash Lookup | VTLab",
+    "description": "Check IP reputation with AbuseIPDB or look up IPs, domains, URLs, and file hashes with Kaspersky OpenTIP using your own provider API key."
+  },
+  "analytics": {
+    "path": "/dashboard/analytics",
+    "title": "VirusTotal API Usage Analytics & Key Comparison | VTLab",
+    "description": "Explore VirusTotal API usage by endpoint and date, with trends and comparisons for the API keys you checked."
+  },
+  "notFound": {
+    "path": "/404",
+    "title": "Page Not Found | VTLab",
+    "description": "The page you requested could not be found."
+  }
+}

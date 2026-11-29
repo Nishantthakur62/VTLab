@@ -1,9 +1,8 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import './App.css';
-import {
-  BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
-  XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer
-} from 'recharts';
+import PAGE_METADATA from './pageMetadata.json';
+
+const UsageCharts = lazy(() => import('./UsageCharts'));
 
 const ROUTES = {
   home: '/',
@@ -15,45 +14,6 @@ const ROUTES = {
   inspector: '/inspector',
   analytics: '/dashboard/analytics',
   notFound: '/404',
-};
-
-const PAGE_METADATA = {
-  home: {
-    title: 'VirusTotal API Usage Tracker & Quota Guide | VTLab',
-    description: 'Check VirusTotal API usage by date and endpoint, compare keys, and learn how usage reports differ from account quota.',
-  },
-  features: {
-    title: 'Features | VTLab',
-    description: 'Explore VTLab features for VirusTotal API usage reporting, endpoint analytics, and threat indicator lookups.',
-  },
-  dashboard: {
-    title: 'VirusTotal API Usage Dashboard | VTLab',
-    description: 'Review VirusTotal API usage totals, daily activity, and endpoint breakdowns across selected date ranges.',
-  },
-  docs: {
-    title: 'VirusTotal API Usage & Quota Guide | VTLab',
-    description: 'Learn how to check VirusTotal API usage by date and endpoint, compare keys, and understand the difference between usage and quota.',
-  },
-  about: {
-    title: 'About VTLab',
-    description: 'Learn about VTLab, a focused workspace for API usage visibility and threat intelligence lookups.',
-  },
-  privacy: {
-    title: 'Privacy & API Key Handling | VTLab',
-    description: 'Understand how VTLab handles API keys, provider requests, and browser data.',
-  },
-  inspector: {
-    title: 'Threat Intelligence API Inspector | VTLab',
-    description: 'Inspect IP addresses, domains, URLs, and file hashes with AbuseIPDB and Kaspersky OpenTIP.',
-  },
-  analytics: {
-    title: 'API Usage Analytics | VTLab',
-    description: 'Explore VirusTotal API usage analytics, endpoint trends, and API key comparisons.',
-  },
-  notFound: {
-    title: 'Page Not Found | VTLab',
-    description: 'The page you requested could not be found.',
-  },
 };
 
 function getPageFromPath(pathname) {
@@ -222,7 +182,9 @@ function App() {
     document.querySelector('meta[name="twitter:description"]')?.setAttribute('content', metadata.description);
     document.querySelector('meta[name="robots"]')?.setAttribute(
       'content',
-      currentPage === 'notFound' ? 'noindex, nofollow' : 'index, follow'
+      currentPage === 'notFound' || currentPage === 'analytics'
+        ? 'noindex, nofollow'
+        : 'index, follow'
     );
 
     let canonical = document.querySelector('link[rel="canonical"]');
@@ -404,8 +366,6 @@ function App() {
   const apiKeyComparison = getApiKeyComparison(results);
   const cumulativeUsage = getCumulativeUsage(results);
 
-  const COLORS = ['#39785f', '#c8795d', '#c69a43', '#6688a0', '#8a78a8', '#6c978d', '#ad765d', '#82915a', '#b26b82', '#71808b'];
-
   if (currentPage === 'analytics' && results.length > 0) {
     return (
       <div className="App">
@@ -416,88 +376,15 @@ function App() {
             <button onClick={(event) => navigate(event, 'dashboard')} className="btn-nav">← Back to Dashboard</button>
           </div>
 
-          <div className="analytics-grid">
-            {topEndpoints.length > 0 && (
-              <div className="chart-section full-width">
-                <h2>Top 10 Endpoints by Usage</h2>
-                <div className="chart-container">
-                  <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={topEndpoints}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="endpoint" angle={-45} textAnchor="end" height={100} />
-                      <YAxis />
-                      <Tooltip />
-                      <Bar dataKey="calls" fill="#39785f" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            )}
-
-            {endpointBreakdown.length > 0 && (
-              <div className="chart-section">
-                <h2>Endpoint Breakdown</h2>
-                <div className="chart-container">
-                  <ResponsiveContainer width="100%" height={300}>
-                    <PieChart>
-                      <Pie
-                        data={endpointBreakdown}
-                        cx="50%"
-                        cy="50%"
-                        labelLine={false}
-                        label={({ name, percent }) => `${name}: ${(percent * 100).toFixed(0)}%`}
-                        outerRadius={80}
-                        fill="#8884d8"
-                        dataKey="value"
-                      >
-                        {endpointBreakdown.map((entry, index) => (
-                          <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                        ))}
-                      </Pie>
-                      <Tooltip />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            )}
-
-            {cumulativeUsage.length > 0 && (
-              <div className="chart-section">
-                <h2>Cumulative Usage Over Time</h2>
-                <div className="chart-container">
-                  <ResponsiveContainer width="100%" height={300}>
-                    <LineChart data={cumulativeUsage}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="date" />
-                      <YAxis />
-                      <Tooltip />
-                      <Legend />
-                      <Line type="monotone" dataKey="cumulative" stroke="#39785f" strokeWidth={2} name="Cumulative Calls" />
-                    </LineChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            )}
-
-            {apiKeyComparison.length > 0 && (
-              <div className="chart-section">
-                <h2>API Key Comparison</h2>
-                <div className="chart-container">
-                  <ResponsiveContainer width="100%" height={300}>
-                    <BarChart data={apiKeyComparison}>
-                      <CartesianGrid strokeDasharray="3 3" />
-                      <XAxis dataKey="apiKey" />
-                      <YAxis />
-                      <Tooltip />
-                      <Legend />
-                      <Bar dataKey="requests" fill="#39785f" name="Requests" />
-                      <Bar dataKey="endpoints" fill="#c8795d" name="Endpoints" />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              </div>
-            )}
-          </div>
+          <Suspense fallback={<div className="chart-section" role="status">Loading charts…</div>}>
+            <UsageCharts
+              mode="analytics"
+              topEndpoints={topEndpoints}
+              endpointBreakdown={endpointBreakdown}
+              cumulativeUsage={cumulativeUsage}
+              apiKeyComparison={apiKeyComparison}
+            />
+          </Suspense>
         </main>
         <SiteFooter onNavigate={navigate} />
       </div>
@@ -511,11 +398,11 @@ function App() {
       <main>
         {currentPage === 'home' && <section className="hero container" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <span className="eyebrow">API VISIBILITY &amp; THREAT LOOKUPS</span>
-            <h1 id="hero-title">A clearer view of your VirusTotal API activity.</h1>
+            <span className="eyebrow">VIRUSTOTAL API USAGE &amp; THREAT INTELLIGENCE</span>
+            <h1 id="hero-title">Track VirusTotal API usage by date and endpoint.</h1>
             <p>
-              Track usage by date and endpoint, compare API keys, and inspect suspicious
-              indicators with AbuseIPDB or Kaspersky OpenTIP.
+              Review request activity with your own API key. VTLab reports historical usage;
+              it does not show your remaining quota or account limits.
             </p>
             <div className="hero-actions">
               <a className="btn-primary" href={ROUTES.dashboard} onClick={(event) => navigate(event, 'dashboard')}>Explore the usage dashboard <span aria-hidden="true">→</span></a>
@@ -637,21 +524,9 @@ function App() {
         {error && <div className="error-message" role="alert">{error}</div>}
 
         {results.length > 0 && dailySummaryData.length > 0 && (
-          <div className="chart-section">
-            <h2>Daily API Calls Summary</h2>
-            <div className="chart-container">
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={dailySummaryData}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" />
-                  <YAxis />
-                  <Tooltip />
-                  <Legend />
-                  <Bar dataKey="calls" fill="#39785f" name="Total Calls" />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
+          <Suspense fallback={<div className="chart-section" role="status">Loading chart…</div>}>
+            <UsageCharts mode="daily" dailySummaryData={dailySummaryData} />
+          </Suspense>
         )}
 
         {results.length > 0 && (
@@ -788,25 +663,20 @@ function App() {
               <h2 id="faq-title">Frequently asked questions</h2>
             </div>
             <div className="faq-list">
-              <details>
-                <summary>Which providers and indicators are supported?</summary>
-                <p>The usage dashboard retrieves VirusTotal API usage. The API Inspector supports AbuseIPDB IP checks and Kaspersky OpenTIP lookups for IP addresses, domains, URLs, and file hashes.</p>
-              </details>
-              <details>
-                <summary>How far back can I request usage data?</summary>
-                <p>The dashboard accepts date ranges of up to 30 days. VirusTotal usage data is available for a limited recent period; the dashboard validates your selected range before requesting it.</p>
-              </details>
-              <details>
-                <summary>Does VTLab show my remaining VirusTotal API quota?</summary>
-                <p>No. VTLab reports API usage returned by VirusTotal for the selected dates; it does not calculate remaining quota or show account-specific plan limits. Check your VirusTotal account for those details.</p>
-              </details>
-              <details>
-                <summary>Are API keys saved in VTLab?</summary>
-                <p>VTLab does not provide accounts or save keys to persistent browser storage. Keys are sent to the server-side route and forwarded to the relevant provider to make your request. Only use a deployment you trust.</p>
-              </details>
+              {PAGE_METADATA.home.faq.map((item) => (
+                <details key={item.question}>
+                  <summary>{item.question}</summary>
+                  <p>
+                    {item.answer}
+                    {item.sourceUrl && (
+                      <> <a href={item.sourceUrl} target="_blank" rel="noreferrer">{item.sourceLabel}</a>.</>
+                    )}
+                  </p>
+                </details>
+              ))}
               <details>
                 <summary>Why do API requests require a server route?</summary>
-                <p>The server-side routes keep provider calls out of direct browser-to-provider requests. For local development, run the app with <code>npx vercel dev</code> so the API routes are available.</p>
+                <p>The server-side routes keep provider calls out of direct browser-to-provider requests. For local development, run <code>npx vercel dev</code> so the API routes are available.</p>
               </details>
             </div>
           </div>
@@ -955,6 +825,11 @@ function PublicContentPage({ page, onNavigate }) {
         {page === 'docs' && (
           <div className="documentation-content">
             <section className="doc-section">
+              <h2>VirusTotal API usage vs. quota: the short answer</h2>
+              <p><strong>Usage</strong> is the historical request activity returned for the keys and dates you query. <strong>Quota</strong> is the account- and plan-specific allowance. VTLab reports usage; it cannot tell you how many requests remain or when your allowance resets.</p>
+              <p>VTLab accepts a maximum 30-day range per report and checks dates against the recent 60-day usage window. For current account and API details, use the <a href="https://docs.virustotal.com/reference/overview" target="_blank" rel="noreferrer">official VirusTotal API documentation</a> and your VirusTotal account.</p>
+            </section>
+            <section className="doc-section">
               <h2>How to check VirusTotal API usage</h2>
               <ol>
                 <li>Open the API dashboard and enter one or more VirusTotal API keys, separated by commas.</li>
@@ -966,7 +841,7 @@ function PublicContentPage({ page, onNavigate }) {
             <section className="doc-section">
               <h2>Usage reports and API quota</h2>
               <p>VTLab summarizes API requests reported by VirusTotal for the selected period. It does not retrieve your account’s remaining quota, subscription limits, or reset time.</p>
-              <p>For current account-specific quota details, check your VirusTotal account and the official provider documentation. Usage and quota are related, but they are not the same measurement.</p>
+              <p>Usage and quota are related, but they are not the same measurement. Check your VirusTotal account and the <a href="https://docs.virustotal.com/reference/overview" target="_blank" rel="noreferrer">official API documentation</a> for provider-specific information.</p>
             </section>
             <section className="doc-section">
               <h2>Inspect a threat indicator</h2>

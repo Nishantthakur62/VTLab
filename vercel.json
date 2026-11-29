@@ -1,12 +1,23 @@
 {
   "rewrites": [
-    { "source": "/features", "destination": "/" },
-    { "source": "/dashboard", "destination": "/" },
+    { "source": "/features", "destination": "/features/index.html" },
+    { "source": "/dashboard", "destination": "/dashboard/index.html" },
     { "source": "/dashboard/analytics", "destination": "/" },
-    { "source": "/docs", "destination": "/" },
-    { "source": "/about", "destination": "/" },
-    { "source": "/privacy", "destination": "/" },
-    { "source": "/inspector", "destination": "/" },
-    { "source": "/404", "destination": "/" }
+    { "source": "/docs", "destination": "/docs/index.html" },
+    { "source": "/about", "destination": "/about/index.html" },
+    { "source": "/privacy", "destination": "/privacy/index.html" },
+    { "source": "/inspector", "destination": "/inspector/index.html" },
+    { "source": "/404", "destination": "/404/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/static/(.*)",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=31536000, immutable"
+        }
+      ]
+    }
   ]
 }
