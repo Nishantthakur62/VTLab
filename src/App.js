@@ -201,71 +201,77 @@ function App() {
       return;
     }
 
+    const keys = apiKeys.split(',').map((key) => key.trim()).filter(Boolean);
+    if (keys.length === 0) {
+      setError('Enter at least one valid API key.');
+      return;
+    }
+
     setLoading(true);
     setError('');
     setResults([]);
-
-    const keys = apiKeys.split(',').map((key) => key.trim()).filter(Boolean);
     const newResults = [];
 
-    for (const apiKey of keys) {
-      try {
-        const response = await fetch('/api/getVirusTotal', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            apiKey,
-            startDate: dateObj.start,
-            endDate: dateObj.end,
-          }),
-        });
+    try {
+      for (const apiKey of keys) {
+        try {
+          const response = await fetch('/api/getVirusTotal', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              apiKey,
+              startDate: dateObj.start,
+              endDate: dateObj.end,
+            }),
+          });
 
-        const contentType = response.headers.get('content-type') || '';
-        if (!contentType.toLowerCase().includes('application/json')) {
-          throw new Error(
-            'The API route returned a web page instead of JSON. Stop `npm start` and run `npx vercel dev` from the project folder so the VirusTotal API route is available.'
-          );
+          const contentType = response.headers.get('content-type') || '';
+          if (!contentType.toLowerCase().includes('application/json')) {
+            throw new Error(
+              'The API route returned a web page instead of JSON. Stop `npm start` and run `npx vercel dev` from the project folder so the VirusTotal API route is available.'
+            );
+          }
+
+          const data = await response.json();
+          if (!response.ok) {
+            throw new Error(data.error || `HTTP ${response.status}: ${response.statusText}`);
+          }
+
+          const totalData = data.total || data.data?.total || {};
+          const usageRows = buildUsageRows(data);
+          const totalConsumption = usageRows.reduce((sum, row) => sum + (Number(row.calls) || 0), 0);
+          const uniqueEndpoints = Object.keys(totalData).length;
+          const endpointSummary = Object.keys(totalData).length > 0
+            ? Object.entries(totalData).map(([key, val]) => `${key}: ${val}`).join(', ')
+            : 'No activity';
+
+          newResults.push({
+            apiKey: apiKey.substring(0, 8) + '***',
+            status: 'Success',
+            totalRequests: totalConsumption,
+            activeEndpoints: uniqueEndpoints,
+            range: `${dateObj.start} → ${dateObj.end}`,
+            endpoints: endpointSummary,
+            usageRows,
+          });
+        } catch (err) {
+          newResults.push({
+            apiKey: apiKey.substring(0, 8) + '***',
+            status: 'Error',
+            totalRequests: 'N/A',
+            activeEndpoints: 'N/A',
+            range: `${dateObj.start} → ${dateObj.end}`,
+            endpoints: err.message,
+            usageRows: [],
+          });
         }
-
-        const data = await response.json();
-        if (!response.ok) {
-          throw new Error(data.error || `HTTP ${response.status}: ${response.statusText}`);
-        }
-
-        const totalData = data.total || data.data?.total || {};
-        const usageRows = buildUsageRows(data);
-        const totalConsumption = usageRows.reduce((sum, row) => sum + (Number(row.calls) || 0), 0);
-        const uniqueEndpoints = Object.keys(totalData).length;
-        const endpointSummary = Object.keys(totalData).length > 0
-          ? Object.entries(totalData).map(([key, val]) => `${key}: ${val}`).join(', ')
-          : 'No activity';
-
-        newResults.push({
-          apiKey: apiKey.substring(0, 8) + '***',
-          status: 'Success',
-          totalRequests: totalConsumption,
-          activeEndpoints: uniqueEndpoints,
-          range: `${dateObj.start} → ${dateObj.end}`,
-          endpoints: endpointSummary,
-          usageRows,
-        });
-      } catch (err) {
-        newResults.push({
-          apiKey: apiKey.substring(0, 8) + '***',
-          status: 'Error',
-          totalRequests: 'N/A',
-          activeEndpoints: 'N/A',
-          range: `${dateObj.start} → ${dateObj.end}`,
-          endpoints: err.message,
-          usageRows: [],
-        });
       }
+      setResults(newResults);
+    } finally {
+      setLoading(false);
     }
-
-    setResults(newResults);
-    setLoading(false);
   };
 
   const totalRequests = results
@@ -282,13 +288,17 @@ function App() {
   const apiKeyComparison = getApiKeyComparison(results);
   const cumulativeUsage = getCumulativeUsage(results);
 
-  const COLORS = ['#1976d2', '#dc3545', '#ffc107', '#28a745', '#17a2b8', '#6f42c1', '#e83e8c', '#fd7e14', '#20c997', '#6c757d'];
+  const COLORS = ['#39785f', '#c8795d', '#c69a43', '#6688a0', '#8a78a8', '#6c978d', '#ad765d', '#82915a', '#b26b82', '#71808b'];
 
   if (currentPage === 'analytics' && results.length > 0) {
     return (
       <div className="App">
         <div className="container">
           <div className="page-header">
+            <div className="brand-lockup">
+              <span className="brand-mark" aria-hidden="true">VT</span>
+              <span>VTLab <span className="brand-divider">/</span> Threat intelligence</span>
+            </div>
             <h1>Analytics & Insights</h1>
             <button onClick={() => setCurrentPage('dashboard')} className="btn-nav">← Back to Dashboard</button>
           </div>
@@ -304,7 +314,7 @@ function App() {
                       <XAxis dataKey="endpoint" angle={-45} textAnchor="end" height={100} />
                       <YAxis />
                       <Tooltip />
-                      <Bar dataKey="calls" fill="#1976d2" />
+                      <Bar dataKey="calls" fill="#39785f" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -349,7 +359,7 @@ function App() {
                       <YAxis />
                       <Tooltip />
                       <Legend />
-                      <Line type="monotone" dataKey="cumulative" stroke="#28a745" strokeWidth={2} name="Cumulative Calls" />
+                      <Line type="monotone" dataKey="cumulative" stroke="#39785f" strokeWidth={2} name="Cumulative Calls" />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
@@ -367,8 +377,8 @@ function App() {
                       <YAxis />
                       <Tooltip />
                       <Legend />
-                      <Bar dataKey="requests" fill="#1976d2" name="Requests" />
-                      <Bar dataKey="endpoints" fill="#dc3545" name="Endpoints" />
+                      <Bar dataKey="requests" fill="#39785f" name="Requests" />
+                      <Bar dataKey="endpoints" fill="#c8795d" name="Endpoints" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -382,31 +392,98 @@ function App() {
 
   return (
     <div className="App">
-      <div className="container">
-        <div className="page-header">
-          <h1>VirusTotal API Usage Tracker</h1>
-          <div className="page-actions">
-            <button onClick={() => setCurrentPage('inspector')} className="btn-nav">API Inspector</button>
-            {results.length > 0 && (
-              <button onClick={() => setCurrentPage('analytics')} className="btn-nav">Analytics →</button>
-            )}
+      <header className="site-header container" id="top">
+        <a className="brand-link" href="#top" aria-label="VTLab home">
+            <span className="brand-mark" aria-hidden="true">VT</span>
+            <span className="brand-name">VTLab</span>
+        </a>
+        <nav className="site-nav" aria-label="Main navigation">
+          <a href="#features">Features</a>
+          <a href="#how-it-works">How it works</a>
+          <a href="#faq">FAQ</a>
+          <a className="site-nav-cta" href="#tools">Open dashboard</a>
+        </nav>
+      </header>
+
+      <main>
+        <section className="hero container" aria-labelledby="hero-title">
+          <div className="hero-copy">
+            <span className="eyebrow">API VISIBILITY &amp; THREAT LOOKUPS</span>
+            <h1 id="hero-title">A clearer view of your VirusTotal API activity.</h1>
+            <p>
+              Track usage by date and endpoint, compare API keys, and inspect suspicious
+              indicators with AbuseIPDB or Kaspersky OpenTIP.
+            </p>
+            <div className="hero-actions">
+              <a className="btn-primary" href="#tools">Explore the usage dashboard <span aria-hidden="true">↓</span></a>
+              <button className="btn-secondary" onClick={() => setCurrentPage('inspector')}>Open API Inspector</button>
+            </div>
+            <ul className="hero-tags" aria-label="Supported services">
+              <li>VirusTotal usage</li>
+              <li>AbuseIPDB</li>
+              <li>Kaspersky OpenTIP</li>
+            </ul>
           </div>
-        </div>
-        <p className="subtitle">Track usage across custom date ranges and endpoint activity.</p>
+          <aside className="hero-preview" aria-label="VTLab tool overview">
+            <div className="preview-heading">
+              <span className="preview-dot" aria-hidden="true"></span>
+              <span>YOUR SECURITY WORKSPACE</span>
+            </div>
+            <div className="preview-title">Signals, made easier to follow.</div>
+            <div className="preview-item">
+              <span className="preview-icon" aria-hidden="true">01</span>
+              <span><strong>Usage overview</strong><small>Requests, dates, and endpoint activity</small></span>
+              <span className="preview-arrow" aria-hidden="true">↗</span>
+            </div>
+            <div className="preview-item">
+              <span className="preview-icon" aria-hidden="true">02</span>
+              <span><strong>Trend analytics</strong><small>Daily totals and usage comparisons</small></span>
+              <span className="preview-arrow" aria-hidden="true">↗</span>
+            </div>
+            <div className="preview-item">
+              <span className="preview-icon" aria-hidden="true">03</span>
+              <span><strong>Threat lookups</strong><small>Investigate common indicator types</small></span>
+              <span className="preview-arrow" aria-hidden="true">↗</span>
+            </div>
+            <div className="preview-caption">One focused place to understand your API activity.</div>
+          </aside>
+        </section>
+
+        <section className="container tool-area" id="tools" aria-labelledby="tools-title">
+          <div className="tool-title-row">
+            <div>
+              <span className="eyebrow">USAGE DASHBOARD</span>
+              <h2 id="tools-title">VirusTotal API usage</h2>
+              <p>Review request totals and endpoint activity for the date range you choose.</p>
+            </div>
+            <div className="page-actions">
+              <button onClick={() => setCurrentPage('inspector')} className="btn-nav">API Inspector</button>
+              {results.length > 0 && (
+                <button onClick={() => setCurrentPage('analytics')} className="btn-nav">Analytics →</button>
+              )}
+            </div>
+          </div>
 
         <div className="input-section">
-          <label htmlFor="apiKeys">VirusTotal API Keys (comma-separated):</label>
+          <div className="section-heading">
+            <span className="eyebrow">USAGE REPORT</span>
+            <h3>Check your API usage</h3>
+            <p>Enter one or more VirusTotal API keys and choose a date range.</p>
+          </div>
+          <label htmlFor="apiKeys">VirusTotal API keys</label>
           <textarea
             id="apiKeys"
             value={apiKeys}
             onChange={(e) => setApiKeys(e.target.value)}
-            placeholder="Paste your API keys here, separated by commas"
+            placeholder="Paste API keys, separated by commas"
             rows="4"
             className="api-input"
+            autoComplete="off"
           />
+          <p className="field-help">Keys are sent to the server-side route. Results show only the first eight characters of each key.</p>
 
           <div className="range-controls">
-            <label htmlFor="rangeType">Date range</label>
+            <label htmlFor="rangeType">Reporting period</label>
             <select
               id="rangeType"
               value={rangeType}
@@ -445,12 +522,12 @@ function App() {
             )}
           </div>
 
-          <button onClick={handleFetchData} disabled={loading} className="btn-fetch">
+          <button onClick={handleFetchData} disabled={loading} className="btn-fetch" aria-busy={loading}>
             {loading ? 'Fetching...' : 'Fetch Usage Data'}
           </button>
         </div>
 
-        {error && <div className="error-message">{error}</div>}
+        {error && <div className="error-message" role="alert">{error}</div>}
 
         {results.length > 0 && dailySummaryData.length > 0 && (
           <div className="chart-section">
@@ -463,7 +540,7 @@ function App() {
                   <YAxis />
                   <Tooltip />
                   <Legend />
-                  <Bar dataKey="calls" fill="#1976d2" name="Total Calls" />
+                  <Bar dataKey="calls" fill="#39785f" name="Total Calls" />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -493,6 +570,7 @@ function App() {
               </div>
             </div>
 
+            <div className="table-scroll">
             <table className="results-table summary-table">
               <thead>
                 <tr>
@@ -517,10 +595,12 @@ function App() {
                 ))}
               </tbody>
             </table>
+            </div>
 
             {results.filter((result) => result.status === 'Success').map((result, idx) => (
               <div key={`details-${idx}`} className="detail-card">
                 <h3>{result.apiKey} usage by date</h3>
+                <div className="table-scroll">
                 <table className="results-table details-table">
                   <thead>
                     <tr>
@@ -545,11 +625,93 @@ function App() {
                     )}
                   </tbody>
                 </table>
+                </div>
               </div>
             ))}
           </div>
         )}
-      </div>
+        </section>
+
+        <section className="content-section" id="features" aria-labelledby="features-title">
+          <div className="content-inner">
+            <div className="section-intro">
+              <span className="eyebrow">BUILT FOR CLARITY</span>
+              <h2 id="features-title">The essentials for API and threat visibility.</h2>
+              <p>Move from raw usage information to a clear summary you can act on.</p>
+            </div>
+            <div className="feature-grid">
+              <article className="feature-card">
+                <span className="feature-number">01</span>
+                <h3>Understand API usage</h3>
+                <p>Check VirusTotal request totals across one or more API keys and a selected date range.</p>
+              </article>
+              <article className="feature-card">
+                <span className="feature-number">02</span>
+                <h3>See endpoint trends</h3>
+                <p>Explore daily activity, endpoint breakdowns, and comparisons in clear charts.</p>
+              </article>
+              <article className="feature-card">
+                <span className="feature-number">03</span>
+                <h3>Inspect indicators</h3>
+                <p>Send IP, domain, URL, or file-hash lookups to supported threat-intelligence providers.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        <section className="content-section steps-section" id="how-it-works" aria-labelledby="steps-title">
+          <div className="content-inner steps-layout">
+            <div className="section-intro">
+              <span className="eyebrow">A SIMPLE WORKFLOW</span>
+              <h2 id="steps-title">From API key to useful insight in three steps.</h2>
+              <p>Use your own provider credentials to retrieve the information you need.</p>
+            </div>
+            <ol className="steps-list">
+              <li><span>1</span><div><h3>Enter your API key</h3><p>Paste one or more VirusTotal keys in the usage dashboard.</p></div></li>
+              <li><span>2</span><div><h3>Choose a date range</h3><p>Select today, the last 7 or 30 days, or a custom range of up to 30 days.</p></div></li>
+              <li><span>3</span><div><h3>Review the results</h3><p>Use summaries and charts to understand totals and endpoint activity.</p></div></li>
+            </ol>
+          </div>
+        </section>
+
+        <section className="content-section faq-section" id="faq" aria-labelledby="faq-title">
+          <div className="content-inner faq-layout">
+            <div className="section-intro">
+              <span className="eyebrow">GOOD TO KNOW</span>
+              <h2 id="faq-title">Frequently asked questions</h2>
+            </div>
+            <div className="faq-list">
+              <details>
+                <summary>Which providers and indicators are supported?</summary>
+                <p>The usage dashboard retrieves VirusTotal API usage. The API Inspector supports AbuseIPDB IP checks and Kaspersky OpenTIP lookups for IP addresses, domains, URLs, and file hashes.</p>
+              </details>
+              <details>
+                <summary>How far back can I request usage data?</summary>
+                <p>The dashboard accepts date ranges of up to 30 days. VirusTotal usage data is available for a limited recent period; the dashboard validates your selected range before requesting it.</p>
+              </details>
+              <details>
+                <summary>Are API keys saved in VTLab?</summary>
+                <p>VTLab does not provide accounts or save keys to persistent browser storage. Keys are sent to the server-side route and forwarded to the relevant provider to make your request. Only use a deployment you trust.</p>
+              </details>
+              <details>
+                <summary>Why do API requests require a server route?</summary>
+                <p>The server-side routes keep provider calls out of direct browser-to-provider requests. For local development, run the app with <code>npx vercel dev</code> so the API routes are available.</p>
+              </details>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer className="site-footer">
+        <div className="content-inner footer-inner">
+          <a className="brand-link" href="#top" aria-label="VTLab, back to top">
+            <span className="brand-mark" aria-hidden="true">VT</span>
+            <span className="brand-name">VTLab</span>
+          </a>
+          <p>Clearer API usage and threat-intelligence workflows.</p>
+          <a className="back-to-top" href="#top">Back to top ↑</a>
+        </div>
+      </footer>
     </div>
   );
 }
@@ -607,12 +769,21 @@ function ThreatIntelInspector({ onBack }) {
     <div className="App">
       <div className="container">
         <div className="page-header">
+          <div className="brand-lockup">
+            <span className="brand-mark" aria-hidden="true">VT</span>
+            <span>VTLab <span className="brand-divider">/</span> Threat intelligence</span>
+          </div>
           <h1>Threat Intelligence API Inspector</h1>
           <button onClick={onBack} className="btn-nav">← Back to Dashboard</button>
         </div>
-        <p className="subtitle">Inspect the exact request configuration and the upstream raw response.</p>
+        <p className="subtitle">Look up an IP, domain, URL, or file hash with AbuseIPDB or Kaspersky OpenTIP.</p>
 
         <form className="input-section" onSubmit={handleInspect}>
+          <div className="section-heading">
+            <span className="eyebrow">THREAT LOOKUP</span>
+            <h2>Inspect an indicator</h2>
+            <p>Choose a provider, enter its API key, then submit an indicator.</p>
+          </div>
           <label htmlFor="inspector-provider">Provider</label>
           <select
             id="inspector-provider"
@@ -690,13 +861,13 @@ function ThreatIntelInspector({ onBack }) {
             </div>
           )}
 
-          <button type="submit" disabled={loading} className="btn-fetch">
+          <button type="submit" disabled={loading} className="btn-fetch" aria-busy={loading}>
             {loading ? 'Requesting…' : 'Send API Request'}
           </button>
         </form>
 
-        <p className="security-note">API keys are sent to the server-side API route and are redacted from the displayed request headers.</p>
-        {error && <div className="error-message">{error}</div>}
+        <p className="security-note">Your API key is sent to the server-side route and redacted from the request details shown below.</p>
+        {error && <div className="error-message" role="alert">{error}</div>}
 
         {result && (
           <section className="inspector-results" aria-live="polite">

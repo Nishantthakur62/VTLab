@@ -1,79 +1,39 @@
-# Getting Started with Create React App
+# VTLab
 
-## Threat intelligence API inspector
+VTLab is a threat-intelligence workspace for reviewing VirusTotal API usage and inspecting indicators with AbuseIPDB and Kaspersky OpenTIP.
 
-The dashboard includes an API Inspector for AbuseIPDB and Kaspersky OpenTIP. It shows the upstream request URL and request headers (with the API key redacted), plus the upstream HTTP status, response headers, and unparsed response body.
+## What it does
 
-The server-side route keeps provider API keys out of browser-to-provider requests. Run the app with `npx vercel dev` to enable API routes; `npm start` alone serves the React app but not the `/api` endpoints.
+- Summarizes VirusTotal API activity across one or more API keys.
+- Shows daily usage, endpoint breakdowns, and key comparisons.
+- Inspects IP addresses with AbuseIPDB.
+- Inspects IP addresses, domains, URLs, and file hashes with Kaspersky OpenTIP.
+- Presents request details and upstream responses in the API Inspector, with API keys redacted from displayed headers.
 
-- AbuseIPDB uses the v2 `check` endpoint (`Key` and `Accept` request headers); the optional verbose flag includes reports. See the [AbuseIPDB API documentation](https://docs.abuseipdb.com/#check-endpoint).
-- Kaspersky uses the Threat Intelligence Portal OpenTIP search endpoints and `x-api-key` header. See the [Kaspersky OpenTIP API documentation](https://opentip.kaspersky.com/Documentation/API/).
+## Run locally
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+Install dependencies, then run the app with Vercel's local development server so the serverless API routes are available:
 
-## Available Scripts
+```sh
+npm install
+npx vercel dev
+```
 
-In the project directory, you can run:
+Open [http://localhost:3000](http://localhost:3000). Running `npm start` serves only the React frontend; API requests need the `/api` routes provided by `npx vercel dev`.
 
-### `npm start`
+The app does not persist API keys to browser storage or an account. Keys are submitted to the server-side API routes and forwarded to the relevant provider to make requests. Use only a deployment you trust.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Project scripts
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+- `npm test -- --watchAll=false` runs the tests once.
+- `npm run build` creates the production frontend bundle.
 
-### `npm test`
+## Provider documentation
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+- [VirusTotal API](https://docs.virustotal.com/reference/overview)
+- [AbuseIPDB check endpoint](https://docs.abuseipdb.com/#check-endpoint)
+- [Kaspersky OpenTIP API](https://opentip.kaspersky.com/Documentation/API/)
 
-### `npm run build`
+## Search indexing
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+The app includes page title, description, social-sharing metadata, structured WebApplication data, and an indexable `robots.txt`. Add the production canonical URL and a sitemap when the public domain is finalized.
