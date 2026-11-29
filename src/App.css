@@ -154,7 +154,7 @@ label {
 }
 
 .api-input::placeholder {
-  color: #98a49f;
+  color: #52635c;
 }
 
 .range-select:focus,
@@ -757,9 +757,16 @@ label {
 .feature-card p,
 .steps-list p {
   margin: 0;
-  color: #697772;
   font-size: 0.91rem;
   line-height: 1.65;
+}
+
+.feature-card p {
+  color: #697772;
+}
+
+.steps-list p {
+  color: #52635c;
 }
 
 .steps-section {
@@ -885,7 +892,7 @@ label {
 
 .footer-inner p {
   margin: 0;
-  color: #718079;
+  color: #52635c;
   font-size: 0.83rem;
   text-align: center;
 }
