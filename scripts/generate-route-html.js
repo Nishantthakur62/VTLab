@@ -4,7 +4,7 @@ const PAGE_METADATA = require('../src/pageMetadata.json');
 
 const SITE_URL = 'https://siplab.space';
 const BUILD_DIR = path.join(__dirname, '..', 'build');
-const PUBLIC_PAGES = ['home', 'features', 'dashboard', 'inspector', 'docs', 'about', 'privacy', 'notFound'];
+const ROUTE_PAGES = ['home', 'features', 'dashboard', 'analytics', 'inspector', 'docs', 'about', 'privacy', 'notFound'];
 
 function escapeAttribute(value) {
   return String(value)
@@ -81,14 +81,19 @@ if (!fs.existsSync(path.join(BUILD_DIR, 'index.html'))) {
 
 const baseHtml = fs.readFileSync(path.join(BUILD_DIR, 'index.html'), 'utf8');
 
-for (const pageKey of PUBLIC_PAGES) {
+for (const pageKey of ROUTE_PAGES) {
   const page = PAGE_METADATA[pageKey];
   const canonicalUrl = `${SITE_URL}${page.path}`;
   let html = baseHtml;
 
   html = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeAttribute(page.title)}</title>`);
   html = upsertMeta(html, 'name', 'description', page.description);
-  html = upsertMeta(html, 'name', 'robots', pageKey === 'notFound' ? 'noindex, nofollow' : 'index, follow');
+  html = upsertMeta(
+    html,
+    'name',
+    'robots',
+    pageKey === 'notFound' || pageKey === 'analytics' ? 'noindex, nofollow' : 'index, follow'
+  );
   html = upsertMeta(html, 'property', 'og:title', page.title);
   html = upsertMeta(html, 'property', 'og:description', page.description);
   html = upsertMeta(html, 'property', 'og:url', canonicalUrl);

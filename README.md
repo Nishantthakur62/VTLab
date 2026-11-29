@@ -20,7 +20,7 @@ VTLab is a threat-intelligence workspace for reviewing VirusTotal API usage and 
 - `/about` — Project overview
 - `/privacy` — API key and request handling
 
-The postbuild script emits route-specific HTML metadata for each public page, and the Vercel rewrites serve those page shells while leaving `/api` endpoints available. The sitemap is published at `/sitemap.xml` and referenced from `robots.txt`.
+The postbuild script emits route-specific HTML metadata for each public page, plus `noindex` shells for analytics and not-found routes. Vercel rewrites serve those page shells while leaving `/api` endpoints available. The sitemap is published at `/sitemap.xml` and referenced from `robots.txt`.
 
 ## Run locally
 

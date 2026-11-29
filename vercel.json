@@ -2,7 +2,7 @@
   "rewrites": [
     { "source": "/features", "destination": "/features/index.html" },
     { "source": "/dashboard", "destination": "/dashboard/index.html" },
-    { "source": "/dashboard/analytics", "destination": "/" },
+    { "source": "/dashboard/analytics", "destination": "/dashboard/analytics/index.html" },
     { "source": "/docs", "destination": "/docs/index.html" },
     { "source": "/about", "destination": "/about/index.html" },
     { "source": "/privacy", "destination": "/privacy/index.html" },
