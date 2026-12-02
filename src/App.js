@@ -16,6 +16,9 @@ const ROUTES = {
   notFound: '/404',
 };
 
+const BULK_IP_LAB_URL = 'https://bulkiplab.com';
+const BULK_IP_LAB_LOOKUP_URL = `${BULK_IP_LAB_URL}/ip-lookup`;
+
 function getPageFromPath(pathname) {
   const normalizedPath = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
   return Object.keys(ROUTES).find((page) => ROUTES[page] === normalizedPath) || 'notFound';
@@ -398,15 +401,17 @@ function App() {
       <main>
         {currentPage === 'home' && <section className="hero container" aria-labelledby="hero-title">
           <div className="hero-copy">
-            <span className="eyebrow">VIRUSTOTAL API USAGE &amp; THREAT INTELLIGENCE</span>
-            <h1 id="hero-title">Track VirusTotal API usage by date and endpoint.</h1>
+            <span className="eyebrow">USAGE HISTORY · THREAT LOOKUPS</span>
+            <h1 id="hero-title">
+              Track VirusTotal API usage <span className="hero-highlight">by date and endpoint.</span>
+            </h1>
             <p>
-              Review request activity with your own API key. VTLab reports historical usage;
-              it does not show your remaining quota or account limits.
+              See where your VirusTotal requests went, day by day. VTLab shows historical usage—not remaining quota.
+              Need to check a list of IPs? BulkIPLab handles that in one lookup.
             </p>
             <div className="hero-actions">
-              <a className="btn-primary" href={ROUTES.dashboard} onClick={(event) => navigate(event, 'dashboard')}>Explore the usage dashboard <span aria-hidden="true">→</span></a>
-              <button className="btn-secondary" onClick={(event) => navigate(event, 'inspector')}>Open API Inspector</button>
+              <a className="btn-primary" href={ROUTES.dashboard} onClick={(event) => navigate(event, 'dashboard')}>Check VirusTotal API usage <span aria-hidden="true">→</span></a>
+              <a className="btn-secondary" href={BULK_IP_LAB_LOOKUP_URL} target="_blank" rel="noopener noreferrer">Run a bulk IP lookup <span aria-hidden="true">↗</span></a>
             </div>
             <ul className="hero-tags" aria-label="Supported services">
               <li>VirusTotal usage</li>
@@ -414,29 +419,55 @@ function App() {
               <li>Kaspersky OpenTIP</li>
             </ul>
           </div>
-          <aside className="hero-preview" aria-label="VTLab tool overview">
-            <div className="preview-heading">
-              <span className="preview-dot" aria-hidden="true"></span>
-              <span>YOUR SECURITY WORKSPACE</span>
+          <aside className="hero-preview" aria-label="Illustrative VTLab usage report preview; figures are sample data">
+            <div className="report-window">
+              <div className="report-topbar">
+                <span className="report-mark" aria-hidden="true">VT</span>
+                <div className="report-heading">
+                  <strong>Usage report</strong>
+                  <span>ILLUSTRATIVE DATA</span>
+                </div>
+                <span className="report-range">LAST 7 DAYS</span>
+              </div>
+              <div className="report-summary">
+                <div className="report-total">
+                  <span>Requests recorded</span>
+                  <strong>1,248</strong>
+                  <small>example total</small>
+                </div>
+                <div className="report-endpoints">
+                  <span className="report-status-dot" aria-hidden="true"></span>
+                  <span>Across<br /><strong>6 endpoints</strong></span>
+                </div>
+              </div>
+              <div className="report-chart-title">
+                <span>Daily activity</span>
+                <span>Example view</span>
+              </div>
+              <div className="report-bars" aria-hidden="true">
+                <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <div className="report-days" aria-hidden="true">
+                <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+              </div>
+              <div className="report-caption">
+                <span className="report-caption-mark" aria-hidden="true">i</span>
+                Sample layout only — reports use your API data.
+              </div>
             </div>
-            <div className="preview-title">Signals, made easier to follow.</div>
-            <div className="preview-item">
-              <span className="preview-icon" aria-hidden="true">01</span>
-              <span><strong>Usage overview</strong><small>Requests, dates, and endpoint activity</small></span>
-              <span className="preview-arrow" aria-hidden="true">↗</span>
-            </div>
-            <div className="preview-item">
-              <span className="preview-icon" aria-hidden="true">02</span>
-              <span><strong>Trend analytics</strong><small>Daily totals and usage comparisons</small></span>
-              <span className="preview-arrow" aria-hidden="true">↗</span>
-            </div>
-            <div className="preview-item">
-              <span className="preview-icon" aria-hidden="true">03</span>
-              <span><strong>Threat lookups</strong><small>Investigate common indicator types</small></span>
-              <span className="preview-arrow" aria-hidden="true">↗</span>
-            </div>
-            <div className="preview-caption">One focused place to understand your API activity.</div>
           </aside>
+        </section>}
+
+        {currentPage === 'home' && <section className="bulkiplab-banner container" aria-labelledby="bulkiplab-title">
+          <div className="bulkiplab-mark" aria-hidden="true">IP</div>
+          <div className="bulkiplab-copy">
+            <span className="eyebrow">FOR BULK IP TRIAGE</span>
+            <h2 id="bulkiplab-title">Working with a list of addresses?</h2>
+            <p>BulkIPLab compares available VirusTotal, AbuseIPDB, and Kaspersky results for multiple IPv4 addresses, with network context and CSV export.</p>
+          </div>
+          <a className="bulkiplab-cta" href={BULK_IP_LAB_LOOKUP_URL} target="_blank" rel="noopener noreferrer">
+            Run a bulk lookup <span aria-hidden="true">↗</span>
+          </a>
         </section>}
 
         {currentPage === 'dashboard' && <section className="container tool-area" id="tools" aria-labelledby="tools-title">
@@ -725,6 +756,7 @@ function SiteHeader({ onNavigate, activePage }) {
             {label}
           </PageLink>
         ))}
+        <a className="bulkiplab-nav-link" href={BULK_IP_LAB_LOOKUP_URL} target="_blank" rel="noopener noreferrer">Bulk IP lookup <span aria-hidden="true">↗</span></a>
         <PageLink page="dashboard" onNavigate={onNavigate} className="site-nav-cta">Open dashboard</PageLink>
       </nav>
     </header>
@@ -744,6 +776,7 @@ function SiteFooter({ onNavigate }) {
           <PageLink page="docs" onNavigate={onNavigate}>Documentation</PageLink>
           <PageLink page="privacy" onNavigate={onNavigate}>Privacy</PageLink>
           <PageLink page="dashboard" onNavigate={onNavigate}>API dashboard</PageLink>
+          <a href={BULK_IP_LAB_URL} target="_blank" rel="noopener noreferrer">BulkIPLab</a>
         </nav>
       </div>
     </footer>
