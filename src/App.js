@@ -51,6 +51,14 @@ export function buildUsageRows(apiUsageResponse) {
   return rows;
 }
 
+export function getActiveEndpointCount(usageRows) {
+  return new Set(
+    usageRows
+      .filter((row) => row.endpoint !== 'No activity' && Number(row.calls) > 0)
+      .map((row) => row.endpoint)
+  ).size;
+}
+
 export function getDailySummary(results) {
   const dailyData = {};
 
@@ -148,6 +156,7 @@ export function getCumulativeUsage(results) {
 
 function App() {
   const [apiKeys, setApiKeys] = useState('');
+  const [showApiKeys, setShowApiKeys] = useState(false);
   const [results, setResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -359,9 +368,11 @@ function App() {
     .filter((result) => result.status === 'Success')
     .reduce((sum, result) => sum + (Number(result.totalRequests) || 0), 0);
 
-  const totalActiveEndpoints = results
-    .filter((result) => result.status === 'Success')
-    .reduce((sum, result) => sum + (Number(result.activeEndpoints) || 0), 0);
+  const totalActiveEndpoints = getActiveEndpointCount(
+    results
+      .filter((result) => result.status === 'Success')
+      .flatMap((result) => result.usageRows)
+  );
 
   const dailySummaryData = getDailySummary(results);
   const endpointBreakdown = getEndpointBreakdown(results);
@@ -489,159 +500,237 @@ function App() {
 
         <div className="input-section">
           <div className="section-heading">
-            <span className="eyebrow">USAGE REPORT</span>
-            {currentPage === 'dashboard'
-              ? <h2>Check your API usage</h2>
-              : <h3>Check your API usage</h3>}
-            <p>Enter one or more VirusTotal API keys and choose a date range.</p>
+            <span className="eyebrow">REPORT SETUP</span>
+            <h2>Build a usage report</h2>
+            <p>Choose the API key and time period you want to review.</p>
           </div>
-          <label htmlFor="apiKeys">VirusTotal API keys</label>
-          <textarea
-            id="apiKeys"
-            value={apiKeys}
-            onChange={(e) => setApiKeys(e.target.value)}
-            placeholder="Paste API keys, separated by commas"
-            rows="4"
-            className="api-input"
-            autoComplete="off"
-          />
-          <p className="field-help">Keys are sent to the server-side route. Results show only the first eight characters of each key.</p>
-
-          <div className="range-controls">
-            <label htmlFor="rangeType">Reporting period</label>
-            <select
-              id="rangeType"
-              value={rangeType}
-              onChange={(e) => setRangeType(e.target.value)}
-              className="range-select"
-            >
-              <option value="today">Today</option>
-              <option value="week">Last 7 days</option>
-              <option value="month">Last 30 days</option>
-              <option value="custom">Custom range</option>
-            </select>
-
-            {rangeType === 'custom' && (
-              <div className="custom-dates">
-                <div>
-                  <label htmlFor="customStartDate">Start date</label>
-                  <input
-                    id="customStartDate"
-                    type="date"
-                    value={customStartDate}
-                    onChange={(e) => setCustomStartDate(e.target.value)}
-                    className="date-input"
-                  />
-                </div>
-                <div>
-                  <label htmlFor="customEndDate">End date</label>
-                  <input
-                    id="customEndDate"
-                    type="date"
-                    value={customEndDate}
-                    onChange={(e) => setCustomEndDate(e.target.value)}
-                    className="date-input"
-                  />
-                </div>
+          <div className="usage-form-grid">
+            <div className="usage-key-field">
+              <label htmlFor="apiKeys">VirusTotal API key(s)</label>
+              <div className="api-key-control">
+                <input
+                  id="apiKeys"
+                  type={showApiKeys ? 'text' : 'password'}
+                  value={apiKeys}
+                  onChange={(e) => setApiKeys(e.target.value)}
+                  placeholder="Paste one or more API keys"
+                  className="api-input api-key-input"
+                  autoComplete="off"
+                  spellCheck="false"
+                  aria-describedby="apiKeysHelp"
+                />
+                <button
+                  type="button"
+                  className="api-key-toggle"
+                  onClick={() => setShowApiKeys((visible) => !visible)}
+                  aria-label={showApiKeys ? 'Hide API keys' : 'Show API keys'}
+                  aria-pressed={showApiKeys}
+                >
+                  {showApiKeys ? 'Hide' : 'Show'}
+                </button>
               </div>
-            )}
+              <p id="apiKeysHelp" className="field-help">Separate multiple keys with commas. Only the first 8 characters appear in results.</p>
+            </div>
+
+            <div className="usage-period-field">
+              <label htmlFor="rangeType">Reporting period</label>
+              <select
+                id="rangeType"
+                value={rangeType}
+                onChange={(e) => setRangeType(e.target.value)}
+                className="range-select"
+              >
+                <option value="today">Today</option>
+                <option value="week">Last 7 days</option>
+                <option value="month">Last 30 days</option>
+                <option value="custom">Custom range</option>
+              </select>
+
+              {rangeType === 'custom' ? (
+                <div className="custom-dates">
+                  <div>
+                    <label htmlFor="customStartDate">Start date</label>
+                    <input
+                      id="customStartDate"
+                      type="date"
+                      value={customStartDate}
+                      onChange={(e) => setCustomStartDate(e.target.value)}
+                      className="date-input"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="customEndDate">End date</label>
+                    <input
+                      id="customEndDate"
+                      type="date"
+                      value={customEndDate}
+                      onChange={(e) => setCustomEndDate(e.target.value)}
+                      className="date-input"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <p className="field-help">Choose a preset or set a custom range of up to 30 days.</p>
+              )}
+            </div>
           </div>
 
-          <button onClick={handleFetchData} disabled={loading} className="btn-fetch" aria-busy={loading}>
-            {loading ? 'Fetching...' : 'Fetch Usage Data'}
-          </button>
+          <div className="usage-form-footer">
+            <p className="security-note">Your key is sent to the server-side route for this request. Use a deployment you trust.</p>
+            <button onClick={handleFetchData} disabled={loading} className="btn-fetch" aria-busy={loading}>
+              {loading ? 'Fetching report…' : 'Fetch usage report'}
+            </button>
+          </div>
         </div>
 
         {error && <div className="error-message" role="alert">{error}</div>}
 
-        {results.length > 0 && dailySummaryData.length > 0 && (
-          <Suspense fallback={<div className="chart-section" role="status">Loading chart…</div>}>
-            <UsageCharts mode="daily" dailySummaryData={dailySummaryData} />
-          </Suspense>
+        {results.length === 0 && !loading && !error && (
+          <section className="empty-report-state" aria-label="Report preview">
+            <span className="empty-report-mark" aria-hidden="true">01</span>
+            <div>
+              <h2>Your report will appear here</h2>
+              <p>Enter a VirusTotal API key, choose a reporting period, then fetch the report to see request trends and endpoint details.</p>
+            </div>
+            <span className="empty-report-status">Waiting for a report</span>
+          </section>
         )}
 
         {results.length > 0 && (
-          <div className="results-section">
-            <h2>Usage Summary</h2>
+          <section className="results-section" aria-labelledby="results-title">
+            <header className="results-heading">
+              <div>
+                <span className="eyebrow">YOUR REPORT</span>
+                <h2 id="results-title">Usage overview</h2>
+                <p>Activity returned by VirusTotal for the selected API keys.</p>
+              </div>
+              <div className="report-period">
+                <span>REPORTING PERIOD</span>
+                <strong>{getDateRange().start || '—'} <span>to</span> {getDateRange().end || '—'}</strong>
+              </div>
+            </header>
 
             <div className="stats-grid">
-              <div className="stat-card">
+              <article className="stat-card">
                 <span className="stat-label">Total requests</span>
-                <strong>{totalRequests}</strong>
-              </div>
-              <div className="stat-card">
-                <span className="stat-label">Active endpoints</span>
-                <strong>{totalActiveEndpoints}</strong>
-              </div>
-              <div className="stat-card">
+                <strong>{totalRequests.toLocaleString()}</strong>
+                <small>Across successful keys</small>
+              </article>
+              <article className="stat-card">
+                <span className="stat-label">Unique endpoints</span>
+                <strong>{totalActiveEndpoints.toLocaleString()}</strong>
+                <small>Across all successful keys</small>
+              </article>
+              <article className="stat-card">
                 <span className="stat-label">Keys checked</span>
-                <strong>{results.length}</strong>
-              </div>
-              <div className="stat-card">
-                <span className="stat-label">Selected range</span>
-                <strong>{getDateRange().start || '—'} to {getDateRange().end || '—'}</strong>
-              </div>
+                <strong>{results.length.toLocaleString()}</strong>
+                <small>{results.filter((result) => result.status === 'Success').length} successful</small>
+              </article>
             </div>
 
-            <div className="table-scroll">
-            <table className="results-table summary-table">
-              <thead>
-                <tr>
-                  <th>API Key</th>
-                  <th>Range</th>
-                  <th>Status</th>
-                  <th>Requests Used</th>
-                  <th>Active Endpoints</th>
-                  <th>Endpoints Accessed</th>
-                </tr>
-              </thead>
-              <tbody>
-                {results.map((result, idx) => (
-                  <tr key={idx} className={result.status === 'Success' ? 'success' : 'error'}>
-                    <td>{result.apiKey}</td>
-                    <td>{result.range}</td>
-                    <td>{result.status}</td>
-                    <td className="consumption">{result.totalRequests}</td>
-                    <td>{result.activeEndpoints}</td>
-                    <td>{result.endpoints}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            {dailySummaryData.length > 0 && (
+              <Suspense fallback={<div className="chart-section" role="status">Loading chart…</div>}>
+                <UsageCharts mode="daily" dailySummaryData={dailySummaryData} />
+              </Suspense>
+            )}
+
+            <div className="key-results-heading">
+              <div>
+                <h3>Results by API key</h3>
+                <p>Keys are shortened for display.</p>
+              </div>
+              <span>{results.length} {results.length === 1 ? 'key' : 'keys'}</span>
             </div>
 
-            {results.filter((result) => result.status === 'Success').map((result, idx) => (
-              <div key={`details-${idx}`} className="detail-card">
-                <h3>{result.apiKey} usage by date</h3>
-                <div className="table-scroll">
-                <table className="results-table details-table">
-                  <thead>
-                    <tr>
-                      <th>Date</th>
-                      <th>Endpoint</th>
-                      <th>Calls</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {result.usageRows.length > 0 ? (
-                      result.usageRows.map((row, rowIndex) => (
-                        <tr key={`${result.apiKey}-${row.date}-${row.endpoint}-${rowIndex}`}>
-                          <td>{row.date}</td>
-                          <td>{row.endpoint}</td>
-                          <td className="consumption">{row.calls}</td>
-                        </tr>
-                      ))
+            <div className="key-result-list">
+              {results.map((result, idx) => {
+                const isSuccess = result.status === 'Success';
+                const activeEndpointCount = getActiveEndpointCount(result.usageRows);
+                const daysWithActivity = new Set(
+                  result.usageRows
+                    .filter((row) => row.endpoint !== 'No activity' && Number(row.calls) > 0)
+                    .map((row) => row.date)
+                ).size;
+
+                return (
+                  <article
+                    key={`${result.apiKey}-${idx}`}
+                    className={`key-result-card ${isSuccess ? 'is-success' : 'is-error'}`}
+                  >
+                    <header className="key-result-header">
+                      <div className="key-identity">
+                        <span className="key-result-mark" aria-hidden="true">VT</span>
+                        <div>
+                          <span>API key {idx + 1}</span>
+                          <strong>{result.apiKey}</strong>
+                        </div>
+                      </div>
+                      <span className={`key-status ${isSuccess ? 'is-success' : 'is-error'}`}>
+                        <span aria-hidden="true"></span>
+                        {isSuccess ? 'Retrieved' : 'Request failed'}
+                      </span>
+                    </header>
+
+                    {isSuccess ? (
+                      <>
+                        <div className="key-result-metrics">
+                          <div>
+                            <span>Requests</span>
+                            <strong>{Number(result.totalRequests).toLocaleString()}</strong>
+                          </div>
+                          <div>
+                            <span>Active endpoints</span>
+                            <strong>{activeEndpointCount.toLocaleString()}</strong>
+                          </div>
+                          <div>
+                            <span>Days with activity</span>
+                            <strong>{daysWithActivity.toLocaleString()}</strong>
+                          </div>
+                        </div>
+                        <details className="key-activity">
+                          <summary>
+                            <span>Daily endpoint breakdown</span>
+                            <span>{result.usageRows.length} {result.usageRows.length === 1 ? 'row' : 'rows'}</span>
+                          </summary>
+                          <div className="table-scroll">
+                            <table className="results-table details-table">
+                              <thead>
+                                <tr>
+                                  <th scope="col">Date</th>
+                                  <th scope="col">Endpoint</th>
+                                  <th scope="col">Requests</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {result.usageRows.length > 0 ? (
+                                  result.usageRows.map((row, rowIndex) => (
+                                    <tr key={`${result.apiKey}-${row.date}-${row.endpoint}-${rowIndex}`}>
+                                      <td>{row.date}</td>
+                                      <td>{row.endpoint}</td>
+                                      <td className="consumption">{Number(row.calls).toLocaleString()}</td>
+                                    </tr>
+                                  ))
+                                ) : (
+                                  <tr>
+                                    <td colSpan="3">No usage data found for this date range.</td>
+                                  </tr>
+                                )}
+                              </tbody>
+                            </table>
+                          </div>
+                        </details>
+                      </>
                     ) : (
-                      <tr>
-                        <td colSpan="3">No usage data found for this date range.</td>
-                      </tr>
+                      <div className="key-error-detail">
+                        <strong>We couldn’t retrieve usage for this key.</strong>
+                        <p>{result.endpoints}</p>
+                      </div>
                     )}
-                  </tbody>
-                </table>
-                </div>
-              </div>
-            ))}
-          </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
         )}
         </section>}
 
