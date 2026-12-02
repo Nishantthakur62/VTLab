@@ -1317,12 +1317,20 @@ label {
   border-color: #1c493d;
   background: #1c493d;
   color: #fff;
+  font-weight: 700;
   box-shadow: 0 5px 12px rgba(28, 73, 61, 0.12);
 }
 
 .site-nav .site-nav-cta:hover {
   border-color: #14392f;
   background: #14392f;
+  color: #fff;
+}
+
+.site-nav .site-nav-cta:focus-visible {
+  color: #fff;
+  outline: 2px solid #7da58a;
+  outline-offset: 3px;
 }
 
 .hero {
@@ -2807,4 +2815,60 @@ label {
 
 .api-key-control:focus-within .api-key-toggle {
   border-color: #8fb19a;
+}
+
+.chart-heading-meta {
+  display: grid;
+  justify-items: end;
+  gap: 7px;
+}
+
+.daily-chart-legend {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.daily-chart-legend > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #748177;
+  font-size: 0.67rem;
+  white-space: nowrap;
+}
+
+.daily-chart-legend i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.daily-chart-legend .volume-low {
+  background: #90b99a;
+}
+
+.daily-chart-legend .volume-medium {
+  background: #39785f;
+}
+
+.daily-chart-legend .volume-high {
+  background: #1c493d;
+}
+
+@media (max-width: 760px) {
+  .chart-heading-meta {
+    justify-items: start;
+  }
+}
+
+@media (max-width: 480px) {
+  .daily-chart-legend {
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .daily-chart-legend > span {
+    font-size: 0.63rem;
+  }
 }
