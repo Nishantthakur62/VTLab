@@ -342,7 +342,7 @@ function App() {
             status: 'Success',
             totalRequests: totalConsumption,
             activeEndpoints: uniqueEndpoints,
-            range: `${dateObj.start} → ${dateObj.end}`,
+            range: dateObj,
             endpoints: endpointSummary,
             usageRows,
           });
@@ -352,7 +352,7 @@ function App() {
             status: 'Error',
             totalRequests: 'N/A',
             activeEndpoints: 'N/A',
-            range: `${dateObj.start} → ${dateObj.end}`,
+            range: dateObj,
             endpoints: err.message,
             usageRows: [],
           });
@@ -602,11 +602,11 @@ function App() {
               <div>
                 <span className="eyebrow">YOUR REPORT</span>
                 <h2 id="results-title">Usage overview</h2>
-                <p>Activity returned by VirusTotal for the selected API keys.</p>
+                <p>This report reflects the keys and date range used when you fetched it. Fetch again to apply changes above.</p>
               </div>
               <div className="report-period">
                 <span>REPORTING PERIOD</span>
-                <strong>{getDateRange().start || '—'} <span>to</span> {getDateRange().end || '—'}</strong>
+                <strong>{results[0].range.start || '—'} <span>to</span> {results[0].range.end || '—'}</strong>
               </div>
             </header>
 
